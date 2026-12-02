@@ -253,11 +253,5 @@ export function Starfield() {
     };
   }, []);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden
-      className="fixed inset-0 z-0 h-full w-full pointer-events-none opacity-70"
-    />
-  );
+  return <canvas ref={canvasRef} aria-hidden className="starfield" />;
 }

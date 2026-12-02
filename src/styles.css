@@ -4,6 +4,36 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ---------- Self-hosted typefaces (SIL OFL, see /public/fonts) ---------- */
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/geist-mono-latin-wght-normal.woff2") format("woff2");
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -24,705 +54,1944 @@
   --color-ring: var(--ring);
   --color-sapphire: var(--sapphire);
   --color-sapphire-glow: var(--sapphire-glow);
-  --font-sans: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 :root {
   --radius: 0.875rem;
-  --background: oklch(0.14 0.03 260);
-  --foreground: oklch(0.98 0.005 240);
-  --card: oklch(0.18 0.035 260);
-  --card-foreground: oklch(0.98 0.005 240);
-  --primary: oklch(0.68 0.19 250);
+  --background: oklch(0.1 0.03 262);
+  --foreground: oklch(0.97 0.01 250);
+  --card: oklch(0.16 0.035 262);
+  --card-foreground: oklch(0.97 0.01 250);
+  --primary: oklch(0.66 0.2 256);
   --primary-foreground: oklch(0.1 0.02 260);
   --muted: oklch(0.22 0.03 260);
-  --muted-foreground: oklch(0.7 0.02 250);
-  --accent: oklch(0.68 0.19 250);
+  --muted-foreground: oklch(0.74 0.03 255);
+  --accent: oklch(0.66 0.2 256);
   --accent-foreground: oklch(0.1 0.02 260);
-  --border: oklch(1 0 0 / 8%);
+  --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 10%);
   --ring: oklch(0.68 0.19 250);
-  --sapphire: oklch(0.65 0.2 255);
-  --sapphire-glow: oklch(0.75 0.22 250);
-  --destructive: oklch(0.65 0.22 25);
+  --sapphire: oklch(0.6 0.22 262);
+  --sapphire-glow: oklch(0.76 0.16 248);
+  --destructive: oklch(0.7 0.19 22);
   --destructive-foreground: oklch(0.98 0 0);
   --popover: var(--card);
   --popover-foreground: var(--card-foreground);
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
+
+  /* Sapphire system */
+  --void: #02030a;
+  --ink: oklch(0.97 0.01 250);
+  --mute: oklch(0.76 0.035 255);
+  --faint: oklch(0.7 0.04 258 / 0.62);
+  --hair: oklch(0.85 0.06 250 / 0.14);
+  --ice: oklch(0.9 0.08 238);
+  --violet: oklch(0.56 0.22 292);
+  --discord: #5865f2;
+  --gutter: clamp(1.25rem, 4.6vw, 5.25rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Animatable custom properties (border beams, intro iris). */
+@property --beam {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --iris {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
   }
-  /* Proximity (not mandatory) snap: sections still settle into place but
-     fast scrolling stays fluid and the footer remains reachable. */
   html {
     scroll-behavior: smooth;
-    scroll-snap-type: y proximity;
-  }
-  html,
-  body {
-    background: #000;
-    color: var(--color-foreground);
-    /* Clip sideways overflow from scene rotations / card sweeps without
-       creating a scroll container — `hidden` would re-anchor position:sticky
-       and view() timelines to <body>. (hidden line is the fallback for
-       browsers without `clip`; those also lack scroll-driven animations.) */
+    background: var(--void);
+    color-scheme: dark;
+    scrollbar-color: oklch(0.45 0.16 262) var(--void);
+    -webkit-text-size-adjust: 100%;
+    /* Clip sideways overflow without creating a scroll container (which
+       would break position: sticky). `hidden` is the legacy fallback. */
     overflow-x: hidden;
     overflow-x: clip;
   }
   body {
     font-family: var(--font-sans);
-    background: #000;
+    background: var(--void);
+    color: var(--ink);
     min-height: 100vh;
+    overflow-x: hidden;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
-  .snap-section {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+  ::selection {
+    background: oklch(0.6 0.22 262 / 0.65);
+    color: #fff;
   }
-  /* The page end is a snap position too, so proximity snapping never pulls
-     the footer back out of view. */
-  footer {
-    scroll-snap-align: end;
+  :focus-visible {
+    outline: 2px solid var(--sapphire-glow);
+    outline-offset: 4px;
   }
 }
 
-@layer utilities {
-  .glass {
-    background: linear-gradient(135deg, oklch(1 0 0 / 0.06), oklch(1 0 0 / 0.02));
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    border: 1px solid oklch(1 0 0 / 0.08);
+/* ======================================================================
+   STAGE LAYERS
+   backdrop(0) → stars(1) → hero headline(2) → gem(5) → content(10)
+   → hero UI(12) → whiteout(30) → chrome(40) → grain(60) → intro(100)
+   ====================================================================== */
+@layer components {
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background:
+      radial-gradient(110% 80% at 72% 38%, oklch(0.24 0.11 264 / 0.5), transparent 62%),
+      radial-gradient(80% 70% at 8% 105%, oklch(0.26 0.13 286 / 0.38), transparent 66%),
+      radial-gradient(60% 50% at 100% 100%, oklch(0.22 0.1 250 / 0.3), transparent 70%), var(--void);
   }
-  .text-glow {
-    text-shadow:
-      0 0 40px oklch(0.7 0.22 250 / 0.6),
-      0 0 80px oklch(0.7 0.22 250 / 0.3);
+  .backdrop::before,
+  .backdrop::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    will-change: transform;
   }
-  .sapphire-glow {
+  .backdrop::before {
+    width: 55vmax;
+    height: 55vmax;
+    left: -14vmax;
+    top: -18vmax;
+    background: radial-gradient(circle, oklch(0.42 0.2 264 / 0.34), transparent 68%);
+    animation: drift-a 26s ease-in-out infinite alternate;
+  }
+  .backdrop::after {
+    width: 46vmax;
+    height: 46vmax;
+    right: -12vmax;
+    bottom: -16vmax;
+    background: radial-gradient(circle, oklch(0.4 0.2 296 / 0.28), transparent 68%);
+    animation: drift-b 32s ease-in-out infinite alternate;
+  }
+  /* Violet rises with scroll depth (opacity written by the scroll director). */
+  .descent {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      radial-gradient(ellipse 100% 70% at 50% 112%, oklch(0.38 0.19 300 / 0.6), transparent 70%),
+      radial-gradient(ellipse 70% 50% at 88% 55%, oklch(0.32 0.16 288 / 0.4), transparent 75%);
+  }
+  .starfield {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.8;
+  }
+  .sapphire-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .sapphire-flash {
+    --fx: 50%;
+    --fy: 50%;
+    --fr: 0px;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      circle at var(--fx) var(--fy),
+      #fff 0,
+      #eef7ff calc(var(--fr) * 0.32),
+      oklch(0.82 0.11 245 / 0.75) calc(var(--fr) * 0.62),
+      oklch(0.6 0.2 262 / 0.25) calc(var(--fr) * 0.86),
+      transparent var(--fr)
+    );
+  }
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.055;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+
+  /* ---------- Shared type ---------- */
+  .display {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    line-height: 0.94;
+    letter-spacing: -0.022em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  .display em {
+    padding-right: 0.06em;
+    background: linear-gradient(
+      100deg,
+      oklch(0.64 0.21 262) 0%,
+      oklch(0.88 0.1 236) 42%,
+      oklch(0.68 0.2 278) 84%,
+      oklch(0.64 0.21 262) 100%
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: sheen-text 9s linear infinite;
+  }
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .label-index {
+    color: var(--sapphire-glow);
+    letter-spacing: 0.12em;
+  }
+  .label-rule {
+    position: relative;
+    display: block;
+    width: 2.75rem;
+    height: 1px;
+    overflow: hidden;
+    background: oklch(1 0 0 / 0.14);
+  }
+  .label-rule::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--ice), transparent);
+    translate: -100% 0;
+    animation: rule-sweep 3.4s var(--ease-io) infinite;
+  }
+  .lede {
+    font-size: clamp(1.02rem, 0.55vw + 0.9rem, 1.3rem);
+    line-height: 1.6;
+    font-weight: 300;
+    color: var(--mute);
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 999px;
+    padding: 0.95rem 1.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      box-shadow 0.5s var(--ease-out),
+      background-color 0.4s ease,
+      border-color 0.4s ease,
+      color 0.4s ease,
+      scale 0.2s ease;
+  }
+  .btn:active {
+    scale: 0.97;
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  /* Light sweep on hover. */
+  .btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(105deg, transparent 35%, oklch(1 0 0 / 0.32) 50%, transparent 65%);
+    translate: -130% 0;
+    transition: translate 0.9s var(--ease-out);
+    pointer-events: none;
+  }
+  .btn:hover::after {
+    translate: 130% 0;
+  }
+  .btn-sapphire {
+    color: #fff;
+    background:
+      linear-gradient(180deg, oklch(1 0 0 / 0.22), transparent 45%),
+      linear-gradient(120deg, oklch(0.5 0.24 266), oklch(0.62 0.2 252) 55%, oklch(0.56 0.22 285));
     box-shadow:
-      0 0 60px oklch(0.65 0.22 250 / 0.5),
-      0 0 120px oklch(0.65 0.22 250 / 0.25);
+      inset 0 0 0 1px oklch(1 0 0 / 0.22),
+      0 10px 34px -10px oklch(0.55 0.24 262 / 0.9),
+      0 0 0 0 oklch(0.6 0.22 262 / 0);
+  }
+  .btn-sapphire:hover {
+    box-shadow:
+      inset 0 0 0 1px oklch(1 0 0 / 0.38),
+      0 14px 44px -8px oklch(0.6 0.24 262),
+      0 0 0 6px oklch(0.6 0.22 262 / 0.16);
+  }
+  .btn-ghost {
+    color: var(--ink);
+    background: oklch(1 0 0 / 0.04);
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.16);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .btn-ghost:hover {
+    background: oklch(0.6 0.22 262 / 0.16);
+    box-shadow:
+      inset 0 0 0 1px oklch(0.76 0.16 248 / 0.7),
+      0 0 34px -6px oklch(0.6 0.22 262 / 0.7);
+  }
+  .btn-discord {
+    color: #fff;
+    background: linear-gradient(180deg, oklch(1 0 0 / 0.16), transparent 50%), var(--discord);
+    box-shadow:
+      inset 0 0 0 1px oklch(1 0 0 / 0.2),
+      0 10px 34px -10px rgb(88 101 242 / 0.85);
+  }
+  .btn-discord:hover {
+    box-shadow:
+      inset 0 0 0 1px oklch(1 0 0 / 0.36),
+      0 14px 44px -8px rgb(88 101 242),
+      0 0 0 6px rgb(88 101 242 / 0.18);
+  }
+  .btn-arrow {
+    display: inline-flex;
+    transition: translate 0.45s var(--ease-out);
+  }
+  .btn:hover .btn-arrow {
+    translate: 4px 0;
+  }
+  .btn:hover .btn-arrow-down {
+    translate: 0 4px;
+  }
+
+  /* ---------- Header ---------- */
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(0.9rem, 2.4svh, 1.6rem) var(--gutter);
+    pointer-events: none;
+  }
+  .site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -2.5rem 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgb(2 3 10 / 0.82), rgb(2 3 10 / 0.45) 55%, transparent);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+  .site-header.is-solid::before {
+    opacity: 1;
+  }
+  .site-header > * {
+    pointer-events: auto;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+  .brand-mark {
+    width: 1.5rem;
+    height: 1.5rem;
+    filter: drop-shadow(0 0 10px oklch(0.6 0.22 262 / 0.9));
+    transition: rotate 0.9s var(--ease-out);
+  }
+  .brand:hover .brand-mark {
+    rotate: 180deg;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .header-pill {
+    padding: 0.6rem 1.05rem;
+    font-size: 0.78rem;
+  }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 999px;
+    color: var(--mute);
+    background: oklch(1 0 0 / 0.04);
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition:
+      color 0.4s ease,
+      background-color 0.4s ease,
+      box-shadow 0.4s ease;
+  }
+  .icon-btn:hover {
+    color: #fff;
+    background: rgb(88 101 242 / 0.35);
+    box-shadow:
+      inset 0 0 0 1px rgb(140 150 255 / 0.7),
+      0 0 26px -4px rgb(88 101 242 / 0.9);
+  }
+
+  /* ---------- Section rail (desktop) ---------- */
+  .rail {
+    position: fixed;
+    right: 0.85rem;
+    top: 50%;
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1.1rem;
+    translate: 0 -50%;
+  }
+  @media (min-width: 1024px) {
+    .rail {
+      display: flex;
+    }
+  }
+  .rail-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    color: oklch(1 0 0 / 0.34);
+    cursor: pointer;
+    transition: color 0.5s ease;
+  }
+  .rail-item::after {
+    content: "";
+    display: block;
+    width: 0.55rem;
+    height: 1px;
+    background: currentColor;
+    transition:
+      width 0.6s var(--ease-out),
+      box-shadow 0.6s ease;
+  }
+  .rail-item:hover {
+    color: oklch(1 0 0 / 0.75);
+  }
+  .rail-item[aria-current="true"] {
+    color: var(--ice);
+  }
+  .rail-item[aria-current="true"]::after {
+    width: 1.5rem;
+    box-shadow: 0 0 12px var(--sapphire-glow);
+  }
+  /* Thin page-progress bar along the top edge. */
+  .progress {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 41;
+    height: 2px;
+    pointer-events: none;
+  }
+  .progress > span {
+    display: block;
+    height: 100%;
+    transform-origin: left;
+    scale: 0 1;
+    background: linear-gradient(90deg, oklch(0.55 0.24 266), var(--ice), oklch(0.6 0.22 290));
+    box-shadow: 0 0 14px oklch(0.7 0.2 250 / 0.8);
+  }
+
+  /* ---------- Cursor follower (fine pointers only) ---------- */
+  .cursor-ring {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 70;
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    border: 1px solid oklch(0.9 0.08 238 / 0.55);
+    box-shadow: 0 0 18px -2px oklch(0.6 0.22 262 / 0.7);
+    transition:
+      opacity 0.4s ease,
+      scale 0.45s var(--ease-out),
+      background-color 0.4s ease,
+      border-color 0.4s ease;
+  }
+  .cursor-ring.is-on {
+    opacity: 1;
+  }
+  .cursor-ring.is-hot {
+    scale: 1.9;
+    background: oklch(0.7 0.2 250 / 0.14);
+    border-color: oklch(0.9 0.08 238 / 0.9);
+  }
+  .cursor-ring.is-down {
+    scale: 0.7;
   }
 }
 
-@keyframes fade-up {
-  from {
+/* ======================================================================
+   INTRO — ignition sequence. Visible in the server-rendered HTML so there
+   is no flash of un-introduced page; opened by JS with an iris that grows
+   out of the gem. If JS never arrives, a CSS failsafe gets it out of the
+   way after a few seconds.
+   ====================================================================== */
+@layer components {
+  .intro {
+    --ix: 50%;
+    --iy: 50%;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: var(--void);
+    -webkit-mask-image: radial-gradient(
+      circle at var(--ix) var(--iy),
+      transparent var(--iris),
+      #000 calc(var(--iris) + 110px)
+    );
+    mask-image: radial-gradient(
+      circle at var(--ix) var(--iy),
+      transparent var(--iris),
+      #000 calc(var(--iris) + 110px)
+    );
+    --iris: -120px;
+    animation: intro-failsafe 0.8s 6s forwards;
+  }
+  .intro.is-open {
+    pointer-events: none;
+    animation: iris-open 1.35s var(--ease-io) forwards;
+  }
+  .intro.is-gone {
+    display: none;
+  }
+  .intro-core {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.4rem;
+    transition:
+      opacity 0.45s ease,
+      scale 0.6s var(--ease-out);
+  }
+  .intro.is-open .intro-core {
     opacity: 0;
-    transform: translateY(24px);
+    scale: 0.86;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  .intro-mark {
+    width: 56px;
+    height: 56px;
+    color: var(--ice);
+    filter: drop-shadow(0 0 18px oklch(0.6 0.22 262 / 0.9));
   }
-}
-@keyframes fade-in {
-  from {
-    opacity: 0;
+  .intro-mark path,
+  .intro-mark polygon,
+  .intro-mark polyline,
+  .intro-mark line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 1.1s var(--ease-io) forwards;
   }
-  to {
-    opacity: 1;
+  .intro-bar {
+    width: 148px;
+    height: 1px;
+    background: oklch(1 0 0 / 0.12);
   }
-}
-@keyframes pulse-glow {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 20px oklch(0.7 0.22 250 / 0.7))
-      drop-shadow(0 0 40px oklch(0.7 0.22 250 / 0.4));
+  .intro-bar > i {
+    display: block;
+    height: 100%;
+    transform-origin: left;
+    scale: var(--load, 0) 1;
+    background: linear-gradient(90deg, oklch(0.55 0.24 266), var(--ice));
+    box-shadow: 0 0 12px var(--sapphire-glow);
   }
-  50% {
-    filter: drop-shadow(0 0 35px oklch(0.75 0.22 250 / 0.9))
-      drop-shadow(0 0 70px oklch(0.75 0.22 250 / 0.6));
+  .intro-count {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.34em;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
   }
-}
-@keyframes spin-slow {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0) translateX(0);
-  }
-  50% {
-    transform: translateY(-14px) translateX(4px);
-  }
-}
-@keyframes scroll-dot {
-  0% {
-    transform: translateY(0);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(18px);
-    opacity: 0;
-  }
-}
-.animate-scroll-dot {
-  animation: scroll-dot 1.8s cubic-bezier(0.6, 0, 0.4, 1) infinite;
-}
-@keyframes scroll-line {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-.animate-scroll-line {
-  animation: scroll-line 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
-.animate-fade-up {
-  animation: fade-up 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.animate-fade-in {
-  animation: fade-in 1.2s ease-out both;
-}
-.animate-pulse-glow {
-  animation: pulse-glow 3.5s ease-in-out infinite;
-}
-.animate-spin-slow {
-  animation: spin-slow 18s linear infinite;
-}
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-.delay-100 {
-  animation-delay: 0.1s;
-}
-.delay-200 {
-  animation-delay: 0.2s;
-}
-.delay-300 {
-  animation-delay: 0.3s;
-}
-.delay-500 {
-  animation-delay: 0.5s;
-}
-.delay-700 {
-  animation-delay: 0.7s;
+/* ======================================================================
+   HERO — pinned. The headline lives *below* the gem canvas so the stone
+   passes in front of it (and refracts its rasterized twin); the rest of
+   the hero UI floats above the canvas.
+   ====================================================================== */
+@layer components {
+  /* Without the choreography running (no JS yet, or JS failed) the hero is
+     an ordinary one-screen section. `html.is-live` — set by the Hero once
+     its scroll director is running — turns it into the tall pinned track
+     with fixed layers that the dive plays out over. */
+  .hero {
+    position: relative;
+    height: 100svh;
+  }
+  .hero-plate {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  html.is-live .hero {
+    height: 260svh;
+  }
+  /* No dive to scroll through: keep the track short. */
+  html.is-live.no-webgl .hero {
+    height: 150svh;
+  }
+  html.is-live .hero-plate,
+  html.is-live .hero-ui {
+    position: fixed;
+  }
+  .hero-title {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 45svh;
+    margin: 0;
+    text-align: center;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: min(27vw, 15.5svh);
+    line-height: 0.8;
+    letter-spacing: -0.035em;
+    color: var(--ink);
+  }
+  .hero-line {
+    display: block;
+    white-space: nowrap;
+    perspective: 900px;
+  }
+  .hero-line-2 {
+    font-style: italic;
+  }
+  .ltr {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(0.45em) rotateX(-75deg);
+    transform-origin: 50% 80%;
+    filter: blur(14px);
+  }
+  .hero-soon {
+    display: inline-block;
+    /* Room for the italic overhang + descender inside the clip box. */
+    padding: 0.12em 0.16em 0.24em 0.06em;
+    margin: -0.12em -0.16em -0.24em -0.06em;
+    background: linear-gradient(
+      100deg,
+      oklch(0.62 0.22 262) 0%,
+      oklch(0.9 0.09 236) 44%,
+      oklch(0.68 0.2 280) 86%,
+      oklch(0.62 0.22 262) 100%
+    );
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    opacity: 0;
+    clip-path: inset(-20% 100% -20% -20%);
+    translate: -0.18em 0;
+  }
+  html.is-ready .ltr {
+    animation: ltr-in 1.3s var(--ease-out) both;
+    animation-delay: calc(0.12s + var(--i) * 0.075s);
+  }
+  html.is-ready .hero-soon {
+    animation:
+      soon-in 1.6s var(--ease-out) 0.62s both,
+      sheen-text 9s linear infinite;
+  }
+  .hero-gem-anchor {
+    position: absolute;
+    left: 50%;
+    top: 30svh;
+    width: min(62vw, 37svh);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+  }
+  @media (min-width: 1024px) {
+    .hero-title {
+      left: var(--gutter);
+      right: auto;
+      top: 44svh;
+      translate: 0 -50%;
+      text-align: left;
+      font-size: min(19.5vw, 34svh);
+    }
+    .hero-line-2 {
+      padding-left: 0.5em;
+    }
+    .hero-gem-anchor {
+      left: 65%;
+      top: 46svh;
+      width: min(60svh, 37vw);
+    }
+  }
+
+  .hero-ui {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    text-align: center;
+    padding: 0 var(--gutter) clamp(1.3rem, 4.2svh, 3.25rem);
+  }
+  .hero-ui a,
+  .hero-ui button {
+    pointer-events: auto;
+  }
+  .hero-eyebrow {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: clamp(4.4rem, 11.5svh, 6.5rem);
+    display: flex;
+    justify-content: center;
+  }
+  .hero-foot {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+  }
+  .hero-copy {
+    max-width: 23.5rem;
+    font-size: clamp(0.94rem, 0.4vw + 0.85rem, 1.1rem);
+    line-height: 1.62;
+    font-weight: 300;
+    color: var(--mute);
+  }
+  .hero-cta {
+    margin-top: clamp(1rem, 2.6svh, 1.6rem);
+  }
+  .scroll-hint {
+    display: none;
+    align-items: center;
+    gap: 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .scroll-hint i {
+    position: relative;
+    display: block;
+    width: 1px;
+    height: 3.2rem;
+    overflow: hidden;
+    background: oklch(1 0 0 / 0.14);
+  }
+  .scroll-hint i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent, var(--ice));
+    animation: hint-drop 2.2s var(--ease-io) infinite;
+  }
+  @media (min-width: 1024px) {
+    .hero-ui {
+      align-items: flex-start;
+      text-align: left;
+    }
+    .hero-eyebrow {
+      left: var(--gutter);
+      top: 11.5svh;
+      justify-content: flex-start;
+    }
+    .hero-foot {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .scroll-hint {
+      display: flex;
+    }
+  }
+  /* One-shot entrance for hero UI bits once the intro opens. */
+  [data-rise] {
+    opacity: 0;
+    translate: 0 22px;
+    filter: blur(8px);
+  }
+  html.is-ready [data-rise] {
+    animation: rise-in 1.2s var(--ease-out) both;
+    animation-delay: calc(0.75s + var(--d, 0s));
+  }
+  /* JS never arrived: show everything anyway once the intro failsafe fires. */
+  html:not(.is-ready) .ltr,
+  html:not(.is-ready) .hero-soon,
+  html:not(.is-ready) [data-rise] {
+    animation: failsafe-in 0.8s 6.3s both;
+  }
 }
 
-/* ---------- Scroll-triggered reveal (driven by useReveal hook) ---------- */
+/* ======================================================================
+   ABOUT — sticky stage (gem + holographic shards of the spoilers) beside
+   the copy; three pillar panels scroll past while the stage holds.
+   ====================================================================== */
+@layer components {
+  .about {
+    position: relative;
+    padding-inline: var(--gutter);
+  }
+  .about-stage {
+    position: relative;
+    z-index: 3;
+    height: 84svh;
+    margin-inline: calc(var(--gutter) * -1);
+    pointer-events: none;
+  }
+  .about-stage-inner {
+    position: absolute;
+    inset: 0;
+    perspective: 1300px;
+  }
+  .about-gem-anchor {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(50vw, 32svh);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+  }
+  .about-copy {
+    position: relative;
+    z-index: 10;
+    padding-block: 2svh 10svh;
+  }
+  .about-title {
+    margin-top: 1.7rem;
+    font-size: clamp(3rem, 12.5vw, 4.6rem);
+  }
+  .about-lede {
+    margin-top: clamp(1.6rem, 4svh, 2.4rem);
+    max-width: 35rem;
+  }
+  @media (min-width: 1024px) {
+    .about {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: clamp(2rem, 5vw, 6rem);
+      /* Stay clear of the section rail on narrower desktops. */
+      padding-right: max(var(--gutter), 4.75rem);
+    }
+    .about-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      margin-inline: 0;
+    }
+    .about-gem-anchor {
+      width: min(42svh, 28vw);
+    }
+    .about-copy {
+      padding-block: 27svh 18svh;
+    }
+    .about-title {
+      font-size: clamp(3.6rem, 5.9vw, 6.4rem);
+    }
+  }
+
+  /* Scroll-scrubbed word illumination (progress written to --p). */
+  .scrub-words .w {
+    opacity: clamp(0.14, calc((var(--p, 1) * (var(--n) + 7) - var(--i)) / 7), 1);
+  }
+
+  /* Holographic shards: the spoilers, projected by the stone. */
+  .shard {
+    --e: var(--emerge, 0);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--w);
+    aspect-ratio: 4 / 3;
+    margin: calc(var(--w) * -0.375) 0 0 calc(var(--w) * -0.5);
+    opacity: calc(var(--e) * var(--o, 0.92));
+    transform: translate3d(
+        calc(var(--x) * var(--e) + var(--mx, 0) * var(--depth) * 1px),
+        calc(var(--y) * var(--e) + var(--my, 0) * var(--depth) * -1px),
+        0
+      )
+      rotateY(var(--ry)) rotateX(var(--rx)) rotateZ(var(--rz)) scale(calc(0.4 + 0.6 * var(--e)));
+    will-change: transform, opacity;
+  }
+  /* A cone of light from the stone to each shard: this is a projection.
+     Shares the shard's placement variables via the same .shard-N class. */
+  .beam {
+    --e: var(--emerge, 0);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(hypot(var(--x), var(--y)) * var(--e));
+    height: calc(var(--w) * 1.1);
+    margin-top: calc(var(--w) * -0.55);
+    transform-origin: 0 50%;
+    rotate: atan2(var(--y), var(--x));
+    background: linear-gradient(
+      90deg,
+      oklch(0.85 0.13 242 / 0.75) 20%,
+      oklch(0.62 0.2 262 / 0.1) 92%
+    );
+    -webkit-mask-image: conic-gradient(
+      from 62deg at 0 50%,
+      transparent 0deg,
+      #000 15deg,
+      #000 41deg,
+      transparent 56deg
+    );
+    mask-image: conic-gradient(
+      from 62deg at 0 50%,
+      transparent 0deg,
+      #000 15deg,
+      #000 41deg,
+      transparent 56deg
+    );
+    mix-blend-mode: screen;
+    opacity: calc(var(--e) * 0.34);
+    transition: opacity 0.9s ease;
+    pointer-events: none;
+  }
+  .about-stage[data-active="0"] .beam.shard-0,
+  .about-stage[data-active="1"] .beam.shard-1,
+  .about-stage[data-active="2"] .beam.shard-2 {
+    opacity: 0.8;
+  }
+  .shard-body {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #070b18;
+    box-shadow:
+      inset 0 0 0 1px oklch(0.85 0.08 245 / 0.2),
+      0 30px 90px -24px oklch(0.4 0.2 262 / 0.85),
+      0 0 60px -20px oklch(0.6 0.22 262 / 0.6);
+    animation: floaty var(--float, 9s) ease-in-out infinite alternate;
+    animation-delay: var(--fd, 0s);
+    transition:
+      scale 0.9s var(--ease-out),
+      box-shadow 0.9s ease;
+  }
+  .shard img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    scale: 1.14;
+    filter: blur(var(--blur, 3px)) saturate(0.95) brightness(0.98);
+    transition: filter 0.9s ease;
+  }
+  /* Sheen + scanlines + a cold tint so they read as projections. */
+  .shard-body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(
+        180deg,
+        oklch(0.5 0.2 262 / 0.3),
+        transparent 45%,
+        oklch(0.35 0.18 285 / 0.4)
+      ),
+      repeating-linear-gradient(0deg, oklch(1 0 0 / 0.045) 0 1px, transparent 1px 3px);
+    mix-blend-mode: screen;
+  }
+  .shard-body::after {
+    content: "";
+    position: absolute;
+    inset: -40% -60%;
+    z-index: 2;
+    background: linear-gradient(
+      105deg,
+      transparent 42%,
+      oklch(0.9 0.08 238 / 0.22) 50%,
+      transparent 58%
+    );
+    animation: shard-sheen 7s var(--ease-io) infinite;
+    animation-delay: var(--fd, 0s);
+  }
+  .about-stage[data-active="0"] .shard[data-i="0"] .shard-body,
+  .about-stage[data-active="1"] .shard[data-i="1"] .shard-body,
+  .about-stage[data-active="2"] .shard[data-i="2"] .shard-body {
+    scale: 1.07;
+    box-shadow:
+      inset 0 0 0 1px oklch(0.9 0.08 238 / 0.6),
+      0 30px 90px -24px oklch(0.5 0.22 262),
+      0 0 90px -14px oklch(0.65 0.22 255 / 0.9);
+  }
+  .about-stage[data-active="0"] .shard[data-i="0"] img,
+  .about-stage[data-active="1"] .shard[data-i="1"] img,
+  .about-stage[data-active="2"] .shard[data-i="2"] img {
+    filter: blur(2.2px) saturate(1) brightness(1);
+  }
+
+  /* ---------- Pillars ---------- */
+  .pillars {
+    margin-top: clamp(4.5rem, 15svh, 9rem);
+  }
+  .pillar {
+    --f: var(--focus, 1);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.25rem;
+    padding-block: clamp(2.4rem, 8.5svh, 5.25rem);
+    border-top: 1px solid var(--hair);
+    opacity: calc(0.3 + 0.7 * var(--f));
+  }
+  .pillar:last-child {
+    border-bottom: 1px solid var(--hair);
+  }
+  .pillar::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: -1px;
+    height: 1px;
+    width: calc(var(--f) * 100%);
+    background: linear-gradient(90deg, var(--ice), oklch(0.6 0.22 262 / 0.2));
+    box-shadow: 0 0 16px var(--sapphire-glow);
+  }
+  .pillar-index {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.2em;
+    color: var(--sapphire-glow);
+  }
+  .pillar-title {
+    margin-top: 0.9rem;
+    font-size: clamp(3.1rem, 14vw, 5rem);
+    line-height: 0.9;
+  }
+  .pillar-desc {
+    margin-top: 1.05rem;
+    max-width: 21rem;
+    font-size: clamp(0.98rem, 0.3vw + 0.92rem, 1.1rem);
+    line-height: 1.55;
+    font-weight: 300;
+    color: var(--mute);
+  }
+  .pillar-glyph {
+    width: clamp(78px, 21vw, 150px);
+    aspect-ratio: 1;
+    color: var(--sapphire-glow);
+    opacity: calc(0.3 + 0.7 * var(--f));
+    filter: drop-shadow(0 0 calc(var(--f) * 16px) oklch(0.65 0.22 255 / 0.9));
+    overflow: visible;
+  }
+  .pillar-glyph * {
+    animation-play-state: paused;
+  }
+  .pillar.is-active .pillar-glyph * {
+    animation-play-state: running;
+  }
+  @media (min-width: 1024px) {
+    .pillar-title {
+      font-size: clamp(3.6rem, 6.3vw, 7rem);
+    }
+    .pillar-glyph {
+      width: clamp(96px, 9.5vw, 150px);
+    }
+  }
+  /* Glyph motion */
+  .g-spin {
+    transform-origin: 60px 60px;
+    animation: spin 16s linear infinite;
+  }
+  .g-spin-rev {
+    transform-origin: 60px 60px;
+    animation: spin 24s linear infinite reverse;
+  }
+  .g-pulse {
+    transform-origin: 60px 60px;
+    animation: g-pulse 2.2s ease-in-out infinite;
+  }
+  .g-ray {
+    animation: g-ray 1.6s ease-in-out infinite;
+    animation-delay: calc(var(--c) * -0.133s);
+  }
+  .g-cell {
+    animation: g-cell 2.6s ease-in-out infinite;
+    animation-delay: calc(var(--c) * 0.16s);
+  }
+  .g-knob {
+    animation: g-knob var(--kd, 3.4s) var(--ease-io) infinite alternate;
+    animation-delay: var(--kdl, 0s);
+  }
+  .g-fill {
+    transform-origin: left center;
+    transform-box: fill-box;
+    animation: g-fill var(--kd, 3.4s) var(--ease-io) infinite alternate;
+    animation-delay: var(--kdl, 0s);
+  }
+}
+
+/* ======================================================================
+   MARQUEE — kinetic band built from the page's own words.
+   ====================================================================== */
+@layer components {
+  .marquee {
+    position: relative;
+    z-index: 10;
+    overflow: hidden;
+    padding-block: clamp(3.5rem, 12svh, 8rem);
+    user-select: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .marquee-row {
+    display: flex;
+    width: max-content;
+    padding-block: 0.06em;
+    font-family: var(--font-serif);
+    font-size: clamp(4.2rem, 13vw, 13rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    will-change: transform;
+  }
+  .marquee-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    padding-right: 0.3em;
+  }
+  .marquee-row.is-outline .marquee-item > span {
+    color: transparent;
+    -webkit-text-stroke: 1px oklch(0.86 0.07 245 / 0.5);
+  }
+  .marquee-row.is-outline .marquee-item:nth-child(3n + 2) > span {
+    font-style: italic;
+    -webkit-text-stroke: 0;
+    padding-right: 0.08em;
+    background: linear-gradient(
+      100deg,
+      oklch(0.62 0.22 262),
+      oklch(0.9 0.09 236) 50%,
+      oklch(0.68 0.2 280)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .marquee-row.is-solid {
+    margin-top: 0.04em;
+    font-style: italic;
+    color: oklch(0.75 0.06 255 / 0.2);
+  }
+  .marquee-star {
+    width: 0.3em;
+    height: 0.3em;
+    flex: none;
+    color: var(--sapphire-glow);
+    filter: drop-shadow(0 0 14px oklch(0.65 0.22 255));
+    animation: spin 14s linear infinite;
+  }
+}
+
+/* ======================================================================
+   SIGNAL — the waitlist. The gem perches above as a beacon.
+   ====================================================================== */
+@layer components {
+  .signal {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(3rem, 9svh, 6rem) var(--gutter) clamp(3.5rem, 9svh, 6rem);
+    text-align: center;
+  }
+  .signal-beacon {
+    position: relative;
+    width: min(44vw, 24svh);
+    aspect-ratio: 1;
+    margin-bottom: clamp(2.2rem, 7svh, 4.5rem);
+  }
+  .signal-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid oklch(0.8 0.12 245 / 0.5);
+    opacity: 0;
+    animation: ring-pulse 4.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    animation-delay: calc(var(--c) * 1.6s);
+  }
+  .signal-title {
+    margin-top: 1.6rem;
+    font-size: clamp(3.2rem, 13.5vw, 5rem);
+  }
+  .signal-lede {
+    margin-top: clamp(1.3rem, 3.4svh, 2rem);
+    max-width: 34rem;
+  }
+  .signal-grid {
+    display: grid;
+    gap: 1.1rem;
+    width: 100%;
+    max-width: 78rem;
+    margin-top: clamp(3rem, 9svh, 5.5rem);
+    text-align: left;
+    perspective: 1600px;
+  }
+  @media (min-width: 1024px) {
+    .signal {
+      padding-inline: max(var(--gutter), 4.75rem);
+    }
+    .signal-title {
+      font-size: clamp(4.4rem, 8vw, 9rem);
+    }
+    .signal-grid {
+      grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr);
+      gap: 1.4rem;
+    }
+  }
+
+  /* ---------- Cards: frosted glass, a light beam circling the border,
+     and a spotlight that follows the pointer. ---------- */
+  .card {
+    --tint: oklch(0.55 0.22 262);
+    --beam-color: oklch(0.86 0.12 242);
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    border-radius: 1.75rem;
+    padding: clamp(1.6rem, 3.4vw, 2.9rem);
+    background:
+      linear-gradient(155deg, oklch(1 0 0 / 0.075), oklch(1 0 0 / 0.018) 42%, transparent),
+      radial-gradient(
+        120% 90% at 100% 100%,
+        color-mix(in oklch, var(--tint) 22%, transparent),
+        transparent 60%
+      ),
+      oklch(0.12 0.04 264 / 0.55);
+    box-shadow:
+      inset 0 0 0 1px oklch(1 0 0 / 0.09),
+      inset 0 1px 0 0 oklch(1 0 0 / 0.14),
+      0 50px 120px -50px color-mix(in oklch, var(--tint) 80%, transparent);
+    backdrop-filter: blur(26px) saturate(150%);
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
+    transition: transform 0.5s var(--ease-out);
+    will-change: transform;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(
+      from var(--beam),
+      transparent 0 68%,
+      color-mix(in oklch, var(--beam-color) 55%, transparent) 80%,
+      var(--beam-color) 86%,
+      transparent 91% 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: beam 7.5s linear infinite;
+    animation-delay: var(--beam-delay, 0s);
+    pointer-events: none;
+  }
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(
+      460px circle at var(--glow-x, 50%) var(--glow-y, 50%),
+      color-mix(in oklch, var(--tint) 34%, transparent),
+      transparent 68%
+    );
+    opacity: var(--glow-o, 0);
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+  .card-discord {
+    --tint: #5865f2;
+    --beam-color: #b5bbff;
+    --beam-delay: -3.5s;
+  }
+  .card-kicker {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .card-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 999px;
+    color: var(--ice);
+    background: color-mix(in oklch, var(--tint) 22%, transparent);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--tint) 60%, transparent),
+      0 0 26px -6px var(--tint);
+  }
+  .card-title {
+    margin-top: clamp(1.4rem, 3.5svh, 2.2rem);
+    font-size: clamp(2.3rem, 8.4vw, 3rem);
+    line-height: 0.98;
+  }
+  .card-discord .card-title em {
+    background: linear-gradient(100deg, #8f98ff, #dfe2ff 50%, #8f98ff);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .card-text {
+    margin-top: 1.1rem;
+    max-width: 30rem;
+    font-size: 0.97rem;
+    line-height: 1.6;
+    font-weight: 300;
+    color: var(--mute);
+  }
+  .card-list {
+    display: grid;
+    gap: 0.7rem;
+    margin-top: 1.5rem;
+    font-size: 0.92rem;
+    font-weight: 300;
+    color: var(--mute);
+  }
+  .card-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  .card-list li::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    rotate: 45deg;
+    background: #a5acff;
+    box-shadow: 0 0 10px #8f98ff;
+  }
+  .card-foot {
+    margin-top: auto;
+    padding-top: clamp(1.6rem, 4svh, 2.4rem);
+  }
+  @media (min-width: 1024px) {
+    .card-title {
+      font-size: clamp(2.6rem, 3.5vw, 3.7rem);
+    }
+  }
+
+  /* ---------- Signup form ---------- */
+  .signup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    width: 100%;
+    max-width: 31rem;
+  }
+  .signup-field {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.4rem;
+    border-radius: 1.5rem;
+    background: oklch(0.06 0.03 264 / 0.6);
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.13);
+    transition: box-shadow 0.45s var(--ease-out);
+  }
+  .signup-field:focus-within {
+    box-shadow:
+      inset 0 0 0 1px oklch(0.8 0.14 245 / 0.85),
+      0 0 0 5px oklch(0.6 0.22 262 / 0.2),
+      0 0 46px -6px oklch(0.6 0.22 262 / 0.75);
+  }
+  .signup-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.9rem 1.15rem;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 300;
+    color: var(--ink);
+  }
+  .signup-input:focus,
+  .signup-input:focus-visible {
+    outline: none;
+  }
+  .signup-input::placeholder {
+    color: oklch(0.76 0.035 255 / 0.5);
+  }
+  @media (min-width: 640px) {
+    .signup-field {
+      flex-direction: row;
+      border-radius: 999px;
+    }
+  }
+  /* The reCAPTCHA widget is a fixed 304px wide: ease it down on the
+     narrowest phones so it stays inside the card. */
+  @media (max-width: 359px) {
+    .signup-captcha {
+      scale: 0.86;
+    }
+  }
+  .signup-status {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .signup-status.is-ok {
+    color: var(--ice);
+  }
+  .signup-status.is-err {
+    color: var(--destructive);
+  }
+  /* Burst of motes when a signup lands. */
+  .burst {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin: -3px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: #fff;
+    box-shadow:
+      0 0 10px var(--ice),
+      0 0 22px var(--sapphire-glow);
+    animation: burst 1.25s var(--ease-out) forwards;
+  }
+}
+
+/* ======================================================================
+   FOOTER — a wordmark the size of the horizon; the sapphire comes to
+   rest as the dot of its "i".
+   ====================================================================== */
+@layer components {
+  .footer {
+    position: relative;
+    z-index: 10;
+    overflow: hidden;
+    padding: clamp(3rem, 9svh, 6rem) var(--gutter) 0;
+    text-align: center;
+  }
+  .footer-rule {
+    display: block;
+    width: min(100%, 52rem);
+    height: 1px;
+    margin: 0 auto clamp(1.8rem, 5svh, 3rem);
+    background: linear-gradient(90deg, transparent, oklch(0.76 0.16 248 / 0.5), transparent);
+  }
+  .footer-line {
+    max-width: 44rem;
+    margin-inline: auto;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    font-weight: 300;
+    letter-spacing: 0.015em;
+    color: var(--faint);
+  }
+  .wordmark {
+    margin: clamp(2.5rem, 8svh, 5.5rem) calc(var(--gutter) * -1) 0;
+    padding-top: 0.2em;
+    font-family: var(--font-serif);
+    font-size: 18vw;
+    line-height: 0.74;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+    user-select: none;
+    translate: 0 calc(0.1em + (1 - var(--p, 1)) * 0.32em);
+  }
+  .wm {
+    background: linear-gradient(
+      180deg,
+      oklch(0.95 0.03 240) 8%,
+      oklch(0.7 0.17 255 / 0.8) 48%,
+      oklch(0.45 0.2 264 / 0.12) 92%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .wm-i {
+    position: relative;
+    display: inline-block;
+  }
+  /* Where the gem lands: exactly where the tittle would be. */
+  .wm-perch {
+    position: absolute;
+    left: 50%;
+    top: 0.2em;
+    width: 0.2em;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+  }
+}
+
+/* ======================================================================
+   REVEALS (one-shot, IntersectionObserver adds .is-in)
+   ====================================================================== */
 [data-reveal] {
   opacity: 0;
-  transform: translateY(26px);
+  translate: 0 26px;
   filter: blur(10px);
   transition:
-    opacity 1s cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 1s cubic-bezier(0.2, 0.8, 0.2, 1),
-    filter 1s cubic-bezier(0.2, 0.8, 0.2, 1);
-  transition-delay: var(--reveal-delay, 0s);
+    opacity 1.1s var(--ease-out),
+    translate 1.1s var(--ease-out),
+    filter 1.1s var(--ease-out);
+  transition-delay: var(--d, 0s);
 }
-[data-reveal].is-revealed {
+[data-reveal].is-in {
   opacity: 1;
-  transform: translateY(0);
+  translate: 0 0;
   filter: blur(0);
 }
-
-/* ---------- Letter cascade for the headline ---------- */
-/* Letters stay hidden until the surrounding [data-reveal] container gets
-   .is-revealed, then ripple in one by one with a blur-and-drop settle. */
-.letter {
+/* Headline words rise out of their own baseline. */
+.rise-words .w {
   display: inline-block;
-  opacity: 0;
-  transform: translateY(0.4em) rotate(5deg) scale(0.92);
-  filter: blur(10px);
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0.06em 0.09em 0.18em 0.02em;
+  margin: -0.06em -0.09em -0.18em -0.02em;
 }
-@keyframes letter-in {
+.rise-words .wi {
+  display: inline-block;
+  translate: 0 118%;
+  rotate: 4deg;
+  transform-origin: 0 100%;
+  transition:
+    translate 1.25s var(--ease-out),
+    rotate 1.25s var(--ease-out);
+  transition-delay: calc(var(--d, 0s) + var(--i) * 0.075s);
+}
+.rise-words.is-in .wi {
+  translate: 0 0;
+  rotate: 0deg;
+}
+.grad {
+  font-style: italic;
+  background: linear-gradient(
+    100deg,
+    oklch(0.64 0.21 262) 0%,
+    oklch(0.9 0.09 236) 44%,
+    oklch(0.68 0.2 280) 86%,
+    oklch(0.64 0.21 262) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sheen-text 9s linear infinite;
+}
+
+/* ======================================================================
+   KEYFRAMES
+   ====================================================================== */
+@keyframes drift-a {
+  to {
+    transform: translate3d(9vmax, 7vmax, 0) scale(1.15);
+  }
+}
+@keyframes drift-b {
+  to {
+    transform: translate3d(-8vmax, -6vmax, 0) scale(1.2);
+  }
+}
+@keyframes sheen-text {
+  to {
+    background-position: -220% 0;
+  }
+}
+@keyframes rule-sweep {
+  0% {
+    translate: -100% 0;
+  }
+  60%,
+  100% {
+    translate: 100% 0;
+  }
+}
+@keyframes iris-open {
+  from {
+    --iris: -120px;
+  }
+  to {
+    --iris: 150vmax;
+  }
+}
+@keyframes intro-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ltr-in {
   to {
     opacity: 1;
     transform: none;
     filter: blur(0);
   }
 }
-.is-revealed .letter {
-  animation: letter-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: var(--letter-delay, 0s);
-}
-
-/* ---------- Scroll-scrubbed motion (progressive enhancement) ---------- */
-/* Where the browser supports scroll-driven animations, motion is tied
-   directly to scroll position: elements materialize with travel/blur while
-   entering the viewport, dissolve upward while leaving, headlines wipe on,
-   artwork scenes slowly drift, and the hero pins in place while the next
-   section glides over it. Scrubbing works in both directions — scrolling
-   back re-plays everything in reverse. Browsers without support simply
-   keep the IntersectionObserver reveals. */
-@keyframes svf-enter {
-  from {
-    opacity: 0;
-    scale: 0.95;
-    translate: 0 12vh;
-    filter: blur(8px);
-  }
-}
-@keyframes svf-enter-left {
-  from {
-    opacity: 0;
-    translate: -6rem 8vh;
-    rotate: -2deg;
-    filter: blur(6px);
-  }
-}
-@keyframes svf-enter-right {
-  from {
-    opacity: 0;
-    translate: 6rem 8vh;
-    rotate: 2deg;
-    filter: blur(6px);
-  }
-}
-@keyframes svf-exit {
+@keyframes soon-in {
   to {
-    opacity: 0;
-    scale: 0.97;
-    translate: 0 -12vh;
-    filter: blur(8px);
+    opacity: 1;
+    clip-path: inset(-20% -20% -20% -20%);
+    translate: 0 0;
   }
 }
-/* Whole-scene drift: artwork stacks slowly rotate/settle as the section
-   travels through the viewport. rotate/scale are independent properties, so
-   this composes with the JS parallax which drives `translate` on children. */
-@keyframes scene-drift {
+@keyframes rise-in {
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+@keyframes failsafe-in {
+  to {
+    opacity: 1;
+    transform: none;
+    translate: 0 0;
+    filter: none;
+    clip-path: none;
+  }
+}
+@keyframes hint-drop {
+  0% {
+    translate: 0 -100%;
+  }
+  70%,
+  100% {
+    translate: 0 100%;
+  }
+}
+@keyframes floaty {
   from {
-    rotate: -4deg;
-    scale: 1.1;
+    translate: 0 -7px;
+    rotate: -0.6deg;
   }
   to {
-    rotate: 2.5deg;
+    translate: 0 9px;
+    rotate: 0.7deg;
+  }
+}
+@keyframes shard-sheen {
+  0%,
+  55% {
+    translate: -60% 0;
+  }
+  100% {
+    translate: 60% 0;
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes beam {
+  to {
+    --beam: 360deg;
+  }
+}
+@keyframes ring-pulse {
+  0% {
+    scale: 0.55;
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.55;
+  }
+  100% {
+    scale: 3.4;
+    opacity: 0;
+  }
+}
+@keyframes burst {
+  0% {
+    translate: 0 0;
     scale: 1;
+    opacity: 1;
   }
-}
-/* Headline wipe: text unmasks left-to-right as you scroll into it. Negative
-   vertical insets keep the reveal blur and descenders unclipped. */
-@keyframes scrub-wipe {
-  from {
-    clip-path: inset(-25% 100% -25% -5%);
+  65% {
+    opacity: 1;
   }
-  to {
-    clip-path: inset(-25% -8% -25% -5%);
-  }
-}
-/* Hero farewell while the About section slides over the pinned hero. */
-@keyframes hero-sink {
-  to {
+  100% {
+    translate: var(--bx) var(--by);
+    scale: 0.2;
     opacity: 0;
-    scale: 0.92;
-    translate: 0 -6vh;
-    filter: blur(6px);
   }
 }
-/* Fade the "scroll" pill out over the first stretch of scrolling. */
-@keyframes hint-fade {
-  to {
-    opacity: 0;
-    translate: 0 12px;
-  }
-}
-/* Deep-descent veil: the void turns violet as you sink down the page.
-   Invisible by default; only the scroll-driven animation lifts it. */
-@keyframes descend {
-  to {
-    opacity: 0.45;
-  }
-}
-.descent-veil {
-  opacity: 0;
-  background:
-    radial-gradient(ellipse 90% 70% at 50% 110%, oklch(0.35 0.16 300 / 0.55), transparent 70%),
-    radial-gradient(ellipse 70% 50% at 85% 60%, oklch(0.3 0.14 285 / 0.35), transparent 75%);
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .svf,
-    .svf-left,
-    .svf-right {
-      animation:
-        svf-enter linear both,
-        svf-exit linear both;
-      animation-timeline: view(), view();
-      animation-range:
-        entry 10% entry 90%,
-        exit 10% exit 90%;
-    }
-    .svf-left {
-      animation-name: svf-enter-left, svf-exit;
-    }
-    .svf-right {
-      animation-name: svf-enter-right, svf-exit;
-    }
-    /* Later start for stacked stagger inside a scrubbed parent. */
-    .svf-late {
-      animation-range:
-        entry 25% cover 25%,
-        exit 10% exit 90%;
-    }
-    /* Scroll owns the motion here — disarm the one-shot IO reveal so the
-       two systems never fight. (Non-supporting browsers keep it.) */
-    [data-reveal].svf,
-    [data-reveal].svf-left,
-    [data-reveal].svf-right {
-      opacity: 1;
-      transform: none;
-      filter: none;
-      transition: none;
-    }
-    .scene-drift {
-      transform-origin: 50% 50%;
-      animation: scene-drift linear both;
-      animation-timeline: view();
-      animation-range: cover 0% cover 100%;
-    }
-    .scrub-wipe {
-      animation: scrub-wipe linear both;
-      animation-timeline: view();
-      animation-range: entry 25% entry 95%;
-    }
-    .scroll-hint {
-      animation: hint-fade linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0vh 60vh;
-    }
-    .descent-veil {
-      animation: descend linear both;
-      animation-timeline: scroll(root);
-    }
-  }
-}
-
-/* Pinned hero: the hero holds still while About glides over it, sinking
-   away as the overlap progresses (driven by About's own view timeline). */
-@supports (timeline-scope: --about-view) and (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .stage {
-      timeline-scope: --about-view;
-    }
-    #about {
-      view-timeline: --about-view block;
-    }
-    #hero {
-      position: sticky;
-      top: 0;
-      scroll-snap-align: none;
-      animation: hero-sink linear both;
-      animation-timeline: --about-view;
-      animation-range: entry 0% entry 100%;
-    }
-    /* Soft shadow front above the incoming section sells the overlap. */
-    #about::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: -22vh;
-      height: 22vh;
-      background: linear-gradient(to top, rgb(0 0 0 / 0.9), transparent);
-      pointer-events: none;
-    }
-  }
-}
-
-/* ---------- Ambient detail ---------- */
-/* Breathing glow blobs: animates independent scale/opacity so it composes
-   with existing Tailwind translate/transform classes. */
-@keyframes breathe {
+@keyframes g-pulse {
   0%,
   100% {
     scale: 1;
     opacity: 1;
   }
   50% {
-    scale: 1.1;
-    opacity: 0.72;
+    scale: 1.5;
+    opacity: 0.55;
   }
 }
-.animate-breathe {
-  animation: breathe 9s ease-in-out infinite;
+@keyframes g-ray {
+  0%,
+  100% {
+    stroke-opacity: 0.15;
+  }
+  50% {
+    stroke-opacity: 1;
+  }
 }
-
-/* Gradient shimmer for headline accent words. */
-@keyframes shimmer {
+@keyframes g-cell {
+  0%,
+  100% {
+    fill-opacity: 0.04;
+  }
+  45% {
+    fill-opacity: 0.85;
+  }
+}
+@keyframes g-knob {
+  from {
+    translate: var(--k0, 0px) 0;
+  }
   to {
-    background-position: -200% center;
+    translate: var(--k1, 40px) 0;
   }
 }
-.text-shimmer {
-  background: linear-gradient(
-    110deg,
-    oklch(0.68 0.21 255) 20%,
-    oklch(0.88 0.13 245) 50%,
-    oklch(0.68 0.21 255) 80%
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: shimmer 7s linear infinite;
-}
-
-/* Aurora ribbon drifting slowly behind the hero. */
-@keyframes aurora {
-  0%,
-  100% {
-    transform: translateX(-6%) rotate(-5deg) scaleY(1);
-    filter: blur(60px) hue-rotate(0deg);
+@keyframes g-fill {
+  from {
+    scale: var(--f0, 0.2) 1;
   }
-  50% {
-    transform: translateX(6%) rotate(2deg) scaleY(1.15);
-    filter: blur(70px) hue-rotate(28deg);
+  to {
+    scale: var(--f1, 0.8) 1;
   }
 }
-.animate-aurora {
-  animation: aurora 22s ease-in-out infinite;
-}
 
-/* Slow twinkling for pure-CSS accent dots. */
-@keyframes twinkle {
-  0%,
-  100% {
-    opacity: 0.15;
+/* ======================================================================
+   NO JS / REDUCED MOTION — everything simply visible, nothing moving.
+   ====================================================================== */
+@media (scripting: none) {
+  .intro {
+    display: none;
   }
-  50% {
-    opacity: 0.7;
+  .gem-fallback-mark {
+    display: block;
   }
-}
-.animate-twinkle {
-  animation: twinkle 4s ease-in-out infinite;
-}
-
-/* Counter-rotation for layered halo rings. */
-.animate-spin-reverse {
-  animation: spin-slow 30s linear infinite reverse;
-}
-
-/* Arcane halo ring: a thin conic arc clipped to a circle outline. Layer two
-   at different speeds/directions for a slow celestial-machinery feel. */
-.halo-ring {
-  border-radius: 50%;
-  background: conic-gradient(
-    from 20deg,
-    transparent 0deg,
-    oklch(0.72 0.2 252 / 0.7) 42deg,
-    transparent 96deg,
-    transparent 168deg,
-    oklch(0.6 0.18 260 / 0.5) 214deg,
-    transparent 268deg,
-    oklch(0.78 0.16 248 / 0.35) 318deg,
-    transparent 352deg
-  );
-  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
-  mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
-  filter: drop-shadow(0 0 6px oklch(0.68 0.22 252 / 0.55));
-}
-
-/* Rising ember sparks: tiny glowing motes drifting slowly upward. */
-@keyframes spark-rise {
-  0% {
-    translate: 0 45vh;
-    scale: 0.6;
-    opacity: 0;
-  }
-  12% {
-    opacity: var(--spark-o, 0.6);
-  }
-  80% {
-    opacity: var(--spark-o, 0.6);
-  }
-  100% {
-    translate: var(--spark-x, 0px) -52vh;
-    scale: 1;
-    opacity: 0;
+  [data-reveal],
+  [data-rise],
+  .ltr,
+  .hero-soon,
+  .rise-words .wi {
+    opacity: 1 !important;
+    transform: none !important;
+    translate: 0 0 !important;
+    rotate: 0deg !important;
+    filter: none !important;
+    clip-path: none !important;
+    animation: none !important;
   }
 }
-.spark {
-  position: absolute;
-  bottom: 0;
-  width: 3px;
-  height: 3px;
-  border-radius: 9999px;
-  background: oklch(0.82 0.14 250);
-  box-shadow:
-    0 0 10px oklch(0.7 0.22 250 / 0.9),
-    0 0 22px oklch(0.65 0.22 252 / 0.4);
-  opacity: 0;
-  animation: spark-rise var(--spark-dur, 11s) linear infinite;
-  animation-delay: var(--spark-delay, 0s);
-}
-
-/* Hairline that draws itself outward from the center when revealed. */
-[data-reveal].reveal-line {
-  transform: scaleX(0);
-  filter: none;
-  transition:
-    opacity 1.4s ease,
-    transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-[data-reveal].reveal-line.is-revealed {
-  transform: scaleX(1);
-}
-
-/* Film grain (tiny SVG turbulence noise, data URI — no extra request). */
-.grain {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
-}
-
-/* Faint sapphire grid fading out radially. */
-.bg-grid-faint {
-  background-image:
-    linear-gradient(to right, oklch(0.7 0.15 250 / 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.7 0.15 250 / 0.05) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 0%, transparent 70%);
-  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 0%, transparent 70%);
-}
-
-/* ---------- Hover micro-interactions ---------- */
-/* Mouse-tracking spotlight card (vars fed by usePointerGlow hook). */
-.spotlight-card {
-  position: relative;
-  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: transform;
-}
-.spotlight-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    420px circle at var(--glow-x, 50%) var(--glow-y, 50%),
-    oklch(0.7 0.22 250 / 0.1),
-    transparent 65%
-  );
-  opacity: var(--glow-o, 0);
-  transition: opacity 0.5s ease;
-  pointer-events: none;
-}
-.spotlight-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: radial-gradient(
-    320px circle at var(--glow-x, 50%) var(--glow-y, 50%),
-    oklch(0.75 0.22 250 / 0.55),
-    transparent 70%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  opacity: var(--glow-o, 0);
-  transition: opacity 0.5s ease;
-  pointer-events: none;
-}
-
-/* Gradient sheen sweep across buttons on hover. */
-.sheen {
-  position: relative;
-  overflow: hidden;
-}
-.sheen::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(105deg, transparent 38%, oklch(1 0 0 / 0.22) 50%, transparent 62%);
-  transform: translateX(-150%);
-  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-  pointer-events: none;
-}
-.sheen:hover::before {
-  transform: translateX(150%);
-}
-
-/* Soft glow-pulse press feedback for primary CTAs. */
-.btn-glow-press {
-  transition:
-    box-shadow 0.35s ease,
-    transform 0.2s ease;
-}
-.btn-glow-press:active {
-  transform: scale(0.97);
-  box-shadow:
-    0 0 36px oklch(0.7 0.22 250 / 0.55),
-    0 0 80px oklch(0.7 0.22 250 / 0.3);
-}
-
-/* Animated sheen on the hairline next to uppercase section labels. */
-.label-line {
-  position: relative;
-  overflow: hidden;
-}
-.label-line::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to right, transparent, oklch(0.85 0.16 250 / 0.9), transparent);
-  transform: translateX(-100%);
-  animation: scroll-line 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-}
-
-/* ---------- Reduced motion: strip non-essential animation ---------- */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .animate-float,
-  .animate-breathe,
-  .animate-pulse-glow,
-  .animate-spin-slow,
-  .animate-spin-reverse,
-  .animate-scroll-line,
-  .animate-scroll-dot,
-  .animate-aurora,
-  .animate-twinkle,
-  .animate-fade-up,
-  .animate-fade-in,
-  .spark,
-  .text-shimmer {
-    animation: none !important;
-  }
-  .halo-ring {
+  .intro {
     display: none;
   }
-  .letter {
-    opacity: 1;
-    transform: none;
-    filter: none;
+  html.is-live .hero {
+    height: 150svh;
+  }
+  *,
+  *::before,
+  *::after {
     animation: none !important;
   }
-  .sheen::before,
-  .label-line::after {
-    animation: none !important;
-    transition: none !important;
+  [data-reveal],
+  [data-rise],
+  .ltr,
+  .hero-soon,
+  .rise-words .wi {
+    opacity: 1 !important;
     transform: none !important;
-    content: none;
+    translate: 0 0 !important;
+    rotate: 0deg !important;
+    filter: none !important;
+    clip-path: none !important;
+    transition: none !important;
   }
-  [data-reveal] {
-    opacity: 1;
-    transform: none;
-    filter: none;
-    transition: none;
+  .signal-ring,
+  .burst,
+  .cursor-ring {
+    display: none;
   }
-  .spotlight-card {
-    transition: none;
+}
+
+/* ======================================================================
+   SHARD PLACEMENT — where each projection hangs around the stone.
+   (x/y are offsets from the stage centre, unfolded by --emerge.)
+   ====================================================================== */
+@layer components {
+  .shard-0 {
+    --x: -26vw;
+    --y: -25svh;
+    --w: 46vw;
+    --ry: 20deg;
+    --rx: 8deg;
+    --rz: -5deg;
+    --depth: 16;
+    --float: 9s;
+  }
+  .shard-1 {
+    --x: 25vw;
+    --y: -17svh;
+    --w: 38vw;
+    --ry: -24deg;
+    --rx: 6deg;
+    --rz: 4deg;
+    --depth: 26;
+    --float: 11s;
+    --fd: -3s;
+  }
+  .shard-2 {
+    --x: -25vw;
+    --y: 21svh;
+    --w: 38vw;
+    --ry: 22deg;
+    --rx: -10deg;
+    --rz: 5deg;
+    --depth: 30;
+    --float: 10s;
+    --fd: -5s;
+  }
+  .shard-3 {
+    --x: 24vw;
+    --y: 26svh;
+    --w: 44vw;
+    --ry: -18deg;
+    --rx: -8deg;
+    --rz: -4deg;
+    --depth: 12;
+    --float: 12s;
+    --fd: -7s;
+    --o: 0.7;
+  }
+  @media (min-width: 1024px) {
+    .shard-0 {
+      --x: -13.5vw;
+      --y: -25svh;
+      --w: 21vw;
+    }
+    .shard-1 {
+      --x: 12.5vw;
+      --y: -19svh;
+      --w: 17vw;
+    }
+    .shard-2 {
+      --x: -14vw;
+      --y: 22svh;
+      --w: 17vw;
+    }
+    .shard-3 {
+      --x: 11.5vw;
+      --y: 26svh;
+      --w: 19vw;
+    }
+  }
+
+  /* Static stand-in for the gem when WebGL is unavailable. */
+  .gem-fallback-mark {
+    display: none;
+    width: 100%;
+    height: 100%;
+    color: var(--ice);
+    filter: drop-shadow(0 0 40px oklch(0.6 0.22 262 / 0.9))
+      drop-shadow(0 0 120px oklch(0.6 0.22 262 / 0.55));
+  }
+  html.no-webgl .gem-fallback-mark {
+    display: block;
+  }
+  /* Scaled up from a 48px icon: keep the line work hairline-thin. */
+  .gem-fallback-mark * {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 1.5px;
   }
 }
