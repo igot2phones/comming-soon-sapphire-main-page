@@ -1,45 +1,40 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Scroll-triggered reveal. Attach the returned ref to a container; every
- * descendant carrying `data-reveal` fades/slides/blurs in once it scrolls
- * into view. Stagger per element with `style={{ "--reveal-delay": "0.2s" }}`.
- * Observer options can be overridden per container — e.g. elements pinned to
- * the very bottom of the page need `rootMargin: "0px"`, since the default
- * -8% bottom inset would keep them from ever intersecting. SSR-safe
- * (IntersectionObserver only touched inside useEffect) and honors
- * prefers-reduced-motion via the CSS in styles.css.
+ * One-shot scroll reveals. Attach the returned ref to a container; every
+ * descendant carrying `data-reveal` (fade/rise/unblur) or the `.rise-words`
+ * class (words rising out of their baseline) gets `.is-in` the first time it
+ * enters the viewport. Stagger with `style={{ "--d": "0.2s" }}`.
+ *
+ * No bottom inset on the observer: elements pinned to the very end of the
+ * page (the footer) must still be able to intersect. SSR-safe, and the CSS
+ * shows everything outright under prefers-reduced-motion / no scripting.
  */
-export function useReveal<T extends HTMLElement>(options?: IntersectionObserverInit) {
+export function useReveal<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  const optionsRef = useRef(options);
-  optionsRef.current = options;
 
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
-
-    const targets = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]"));
-    if (root.hasAttribute("data-reveal")) targets.push(root);
+    const targets = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal], .rise-words"));
+    if (root.matches("[data-reveal], .rise-words")) targets.push(root);
     if (targets.length === 0) return;
 
     if (typeof IntersectionObserver === "undefined") {
-      targets.forEach((el) => el.classList.add("is-revealed"));
+      targets.forEach((el) => el.classList.add("is-in"));
       return;
     }
-
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            entry.target.classList.add("is-revealed");
+            entry.target.classList.add("is-in");
             observer.unobserve(entry.target);
           }
         }
       },
-      { threshold: 0.15, rootMargin: "0px 0px -8% 0px", ...optionsRef.current },
+      { threshold: 0.12 },
     );
-
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);

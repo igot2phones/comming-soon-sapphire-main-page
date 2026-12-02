@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { sapphire } from "@/components/sapphire/bus";
+import { ArrowRight } from "@/components/site/icons";
 
 const RECAPTCHA_SCRIPT_SRC = "https://www.google.com/recaptcha/api.js?render=explicit";
 
@@ -48,6 +50,23 @@ function loadRecaptchaScript(): Promise<void> {
   });
 }
 
+/** A signup landed: the gem pulses and motes burst from the field. */
+function celebrate(origin: HTMLElement | null) {
+  sapphire.pulse();
+  if (!origin || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i = 0; i < 18; i++) {
+    const mote = document.createElement("span");
+    const angle = (i / 18) * Math.PI * 2 + Math.random() * 0.5;
+    const dist = 70 + Math.random() * 120;
+    mote.className = "burst";
+    mote.style.setProperty("--bx", `${(Math.cos(angle) * dist).toFixed(0)}px`);
+    mote.style.setProperty("--by", `${(Math.sin(angle) * dist * 0.7).toFixed(0)}px`);
+    mote.style.animationDelay = `${(Math.random() * 0.12).toFixed(2)}s`;
+    origin.appendChild(mote);
+    mote.addEventListener("animationend", () => mote.remove(), { once: true });
+  }
+}
+
 export function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
@@ -57,6 +76,7 @@ export function NewsletterForm() {
   const tokenRef = useRef<string>("");
   const widgetContainerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<number | null>(null);
+  const fieldRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!SITE_KEY) return; // Local dev without reCAPTCHA configured.
@@ -172,6 +192,7 @@ export function NewsletterForm() {
         setMessage("You're on the list. We'll be in touch.");
         setEmail("");
         resetWidget();
+        celebrate(fieldRef.current);
       } else {
         const errMap: Record<string, string> = {
           invalid_email: "Please enter a valid email address.",
@@ -199,8 +220,8 @@ export function NewsletterForm() {
   };
 
   return (
-    <form onSubmit={onSubmit} className="relative flex w-full max-w-md flex-col gap-3" noValidate>
-      <div className="relative flex flex-col gap-2 rounded-full border border-white/10 bg-white/[0.03] p-1.5 backdrop-blur-xl sm:flex-row">
+    <form onSubmit={onSubmit} className="signup" noValidate>
+      <div ref={fieldRef} className="signup-field">
         <input
           type="email"
           value={email}
@@ -209,7 +230,7 @@ export function NewsletterForm() {
             setStatus("idle");
           }}
           placeholder="Enter your email to get notified"
-          className="flex-1 bg-transparent px-5 py-3 text-sm font-light text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
+          className="signup-input"
           aria-label="Email address"
           autoComplete="email"
           required
@@ -225,35 +246,31 @@ export function NewsletterForm() {
           aria-hidden="true"
           className="absolute left-[-9999px] top-[-9999px] h-0 w-0 opacity-0"
         />
-        <button
-          type="submit"
-          disabled={submitting}
-          className="sheen rounded-full bg-white px-6 py-3 text-sm font-light text-black transition duration-300 hover:bg-white/90 hover:shadow-[0_0_24px_oklch(0.75_0.18_250/0.35)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <button type="submit" disabled={submitting} className="btn btn-sapphire">
           {submitting ? "Sending…" : "Notify Me"}
+          <span className="btn-arrow">
+            <ArrowRight className="h-4 w-4" />
+          </span>
         </button>
       </div>
 
       {SITE_KEY && (
         <div
           ref={widgetContainerRef}
-          className="flex min-h-[78px] justify-center"
+          className="signup-captcha flex min-h-[78px] justify-center sm:justify-start"
           aria-label="Verification challenge"
         />
       )}
 
       {SITE_KEY && widgetFailed && status === "idle" && (
-        <p role="status" className="text-xs text-destructive">
+        <p role="status" className="signup-status is-err">
           Verification couldn&apos;t load. Please disable any ad/script blocker for this site and
           refresh.
         </p>
       )}
 
       {status !== "idle" && (
-        <p
-          role="status"
-          className={`text-xs ${status === "success" ? "text-sapphire-glow" : "text-destructive"}`}
-        >
+        <p role="status" className={`signup-status ${status === "success" ? "is-ok" : "is-err"}`}>
           {message}
         </p>
       )}
