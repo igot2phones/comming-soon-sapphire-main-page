@@ -1,206 +1,201 @@
 import { useEffect, useRef } from "react";
-import { sapphire } from "@/components/sapphire/bus";
 import { useFrame } from "@/hooks/useFrame";
 import { useMagnetic } from "@/hooks/useMagnetic";
-import { clamp, smoothstep } from "@/lib/motion";
-import { scrollToId } from "@/lib/site";
-import { ArrowDown, GemMark } from "./icons";
-import { SectionLabel, SplitLetters } from "./text";
+import { motion, smoothstep } from "@/lib/motion";
+import { goTo } from "@/lib/site";
+import { typefaces } from "@/lib/typefaces";
+import { bus } from "@/stage/bus";
+import { ArrowDown } from "./icons";
+import { Label, Roll, type Vars } from "./text";
 
 /**
- * Rasterize the headline exactly where the DOM renders it (glyph by glyph,
- * in viewport pixels) so the gem can refract a pixel-aligned twin of the
- * real text. The DOM stays the source of truth: positions, font and colour
- * are all read back from computed styles.
+ * Draw the headline into a texture exactly where the browser laid it out,
+ * glyph by glyph, one colour channel per line. The DOM stays the source of
+ * truth for size, position and kerning; the stage only adds light.
  */
-function drawPlate(title: HTMLElement, canvas: HTMLCanvasElement) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const scale = Math.min(2, Math.max(0.5, 2048 / vw));
-  canvas.width = Math.round(vw * scale);
-  canvas.height = Math.round(vh * scale);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return false;
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  ctx.clearRect(0, 0, vw, vh);
-  ctx.textBaseline = "alphabetic";
-
-  for (const el of Array.from(title.querySelectorAll<HTMLElement>("[data-plate]"))) {
-    const text = el.textContent ?? "";
-    const r = el.getBoundingClientRect();
-    if (!text || r.width === 0) continue;
-    const cs = getComputedStyle(el);
-    ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing =
-      cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing;
-    const padL = parseFloat(cs.paddingLeft) || 0;
-    const padT = parseFloat(cs.paddingTop) || 0;
-    const padB = parseFloat(cs.paddingBottom) || 0;
-    const m = ctx.measureText(text);
-    const asc = m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent;
-    const desc = m.fontBoundingBoxDescent ?? m.actualBoundingBoxDescent;
-    // Line box → baseline: half-leading above the font's ascent.
-    const lineH = r.height - padT - padB;
-    const baseline = r.top + padT + (lineH - (asc + desc)) / 2 + asc;
-    if (el.dataset.plate === "gradient") {
-      const g = ctx.createLinearGradient(r.left, 0, r.right, 0);
-      g.addColorStop(0, "#4f79ff");
-      g.addColorStop(0.5, "#cfe6ff");
-      g.addColorStop(1, "#8088ff");
-      ctx.fillStyle = g;
-    } else {
-      ctx.fillStyle = cs.color;
+function makePlate(pin: HTMLElement, lines: HTMLElement[]) {
+  const { vw, vh } = motion;
+  const origin = pin.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const glyphs: { ch: string; x: number; y: number; h: number; line: number }[] = [];
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  const range = document.createRange();
+  lines.forEach((el, line) => {
+    const node = el.firstChild;
+    if (!node) return;
+    const text = node.textContent ?? "";
+    for (let i = 0; i < text.length; i++) {
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const r = range.getBoundingClientRect();
+      const x = r.left - origin.left;
+      const y = r.top - origin.top;
+      glyphs.push({ ch: text[i], x, y, h: r.height, line });
+      // Italics and swashes overhang their boxes; leave room.
+      const pad = r.height * 0.22;
+      x0 = Math.min(x0, x - pad);
+      y0 = Math.min(y0, y - pad * 0.4);
+      x1 = Math.max(x1, x + r.width + pad);
+      y1 = Math.max(y1, y + r.height + pad * 0.4);
     }
-    ctx.fillText(text, r.left + padL, baseline);
+  });
+  if (!glyphs.length) return null;
+  x0 = Math.floor(x0 * dpr) / dpr;
+  y0 = Math.floor(y0 * dpr) / dpr;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil((x1 - x0) * dpr);
+  canvas.height = Math.ceil((y1 - y0) * dpr);
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  if (!g) return null;
+  g.fillStyle = "#000";
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.globalCompositeOperation = "lighter";
+  for (const { ch, x, y, h, line } of glyphs) {
+    const cs = getComputedStyle(lines[line]);
+    g.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * dpr}px ${cs.fontFamily}`;
+    g.fillStyle = line === 0 ? "#f00" : "#0f0";
+    const m = g.measureText(ch);
+    const up = m.fontBoundingBoxAscent;
+    const share = up / (up + m.fontBoundingBoxDescent);
+    g.fillText(ch, (x - x0) * dpr, (y - y0 + h * share) * dpr);
   }
-  return true;
+
+  const right = x0 + canvas.width / dpr;
+  const bottom = y0 + canvas.height / dpr;
+  const sx = (x: number) => (x - vw / 2) / vh;
+  const sy = (y: number) => (vh / 2 - y) / vh;
+  return {
+    canvas,
+    rect: [sx(x0), sy(bottom), sx(right), sy(y0)] as [number, number, number, number],
+    /** Random points inside the letters: where each grain of dust starts. */
+    sample(count: number) {
+      const { width, height } = canvas;
+      const data = g.getImageData(0, 0, width, height).data;
+      const ink: number[] = [];
+      const stride = Math.max(1, Math.round(dpr));
+      for (let y = 0; y < height; y += stride)
+        for (let x = 0; x < width; x += stride) {
+          const o = (y * width + x) * 4;
+          if (data[o] + data[o + 1] > 128) ink.push(x, y);
+        }
+      const out = new Float32Array(count * 3);
+      const n = ink.length / 2;
+      for (let i = 0; i < count && n; i++) {
+        const k = Math.floor(Math.random() * n) * 2;
+        out[i * 3] = sx(x0 + (ink[k] + Math.random() * stride) / dpr);
+        out[i * 3 + 1] = sy(y0 + (ink[k + 1] + Math.random() * stride) / dpr);
+        out[i * 3 + 2] = 1;
+      }
+      return out;
+    },
+  };
 }
 
 /**
- * Hero: a tall, empty scroll track with two fixed layers. The headline sits
- * beneath the gem canvas (so the stone passes in front of it and refracts
- * it); label, copy and call-to-action float above. Scrolling the track
- * drives the dive — here that just means getting the DOM out of the way.
+ * The opening scene. A tall track with a pinned screen inside: scrolling it
+ * is what drives the camera into the stone. The stage draws the headline;
+ * the <h1> underneath stays real, selectable text.
  */
 export function Hero() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const plateRef = useRef<HTMLDivElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const uiRef = useRef<HTMLDivElement>(null);
-  const ctaMagnet = useMagnetic<HTMLButtonElement>(0.22);
-  const progress = useRef(0);
-  const last = useRef({ t: -1, u: -1 });
+  const track = useRef<HTMLElement>(null);
+  const pin = useRef<HTMLDivElement>(null);
+  const one = useRef<HTMLSpanElement>(null);
+  const two = useRef<HTMLSpanElement>(null);
+  const ui = useRef<HTMLDivElement>(null);
+  const cta = useMagnetic<HTMLButtonElement>(0.2);
+  const top = useRef(0);
+  const shown = useRef(-1);
 
   useFrame(
     (m) => {
-      const plate = plateRef.current;
-      const ui = uiRef.current;
-      if (!plate || !ui) return;
-      const p = progress.current;
-      const calm = m.reduced || sapphire.fallback;
-      const t = calm ? 1 - smoothstep(0.3, 0.5, p) : 1 - smoothstep(0.06, 0.4, p);
-      const u = 1 - smoothstep(0, calm ? 0.25 : 0.16, p);
-      if (Math.abs(t - last.current.t) > 0.002) {
-        last.current.t = t;
-        plate.style.opacity = t.toFixed(3);
-        plate.style.visibility = t <= 0.002 ? "hidden" : "visible";
-      }
-      if (Math.abs(u - last.current.u) > 0.002) {
-        last.current.u = u;
-        ui.style.opacity = u.toFixed(3);
-        ui.style.visibility = u <= 0.002 ? "hidden" : "visible";
-        ui.style.translate = `0 ${(-(1 - u) * 60).toFixed(1)}px`;
-      }
+      const el = ui.current;
+      if (!el || m.reduced) return;
+      // The words step aside before the dive begins.
+      const o = 1 - smoothstep(0.015, 0.34, -top.current / m.vh);
+      if (Math.abs(o - shown.current) < 0.002) return;
+      shown.current = o;
+      el.style.opacity = o.toFixed(3);
+      el.style.transform = `translate3d(0,${((1 - o) * -5).toFixed(2)}vh,0)`;
+      el.style.visibility = o < 0.01 ? "hidden" : "visible";
     },
-    (m) => {
-      const el = sectionRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      progress.current = clamp(-r.top / Math.max(1, r.height - m.vh));
+    () => {
+      top.current = track.current?.getBoundingClientRect().top ?? 0;
     },
   );
 
-  // The pinned/fixed layout is opt-in: only once this component is mounted
-  // and driving the scene does the hero become a tall scroll track.
   useEffect(() => {
-    const html = document.documentElement;
-    html.classList.add("is-live");
-    return () => html.classList.remove("is-live");
-  }, []);
-
-  // Hand the gem a rasterized copy of the headline once the entrance has
-  // settled, and again whenever the layout changes.
-  useEffect(() => {
-    const title = titleRef.current;
-    if (!title) return;
-    const canvas = document.createElement("canvas");
-    const html = document.documentElement;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let timer = 0;
     let alive = true;
-
-    const schedule = (ms: number) => {
+    let drawn = "";
+    const draw = () => {
+      if (!alive || !pin.current || !one.current || !two.current) return;
+      // Phones fire "resize" whenever the address bar moves; ignore those.
+      const key = [motion.vw, motion.vh, window.devicePixelRatio].join();
+      if (key === drawn) return;
+      const plate = makePlate(pin.current, [one.current, two.current]);
+      if (!plate) return;
+      drawn = key;
+      bus.setPlate(plate);
+    };
+    const soon = () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (alive && drawPlate(title, canvas)) sapphire.setPlate(canvas);
-      }, ms);
+      timer = window.setTimeout(draw, 90);
     };
-    const settle = () => schedule(reduced ? 120 : 2350);
-
-    let mo: MutationObserver | null = null;
-    if (html.classList.contains("is-ready")) settle();
-    else {
-      mo = new MutationObserver(() => {
-        if (html.classList.contains("is-ready")) {
-          mo?.disconnect();
-          settle();
-        }
-      });
-      mo.observe(html, { attributes: true, attributeFilter: ["class"] });
-    }
-    const onResize = () => {
-      if (html.classList.contains("is-ready")) schedule(260);
-    };
-    window.addEventListener("resize", onResize, { passive: true });
+    typefaces().then(() => requestAnimationFrame(draw));
+    window.addEventListener("resize", soon, { passive: true });
     return () => {
       alive = false;
       window.clearTimeout(timer);
-      mo?.disconnect();
-      window.removeEventListener("resize", onResize);
+      window.removeEventListener("resize", soon);
     };
   }, []);
 
   return (
-    <section id="hero" ref={sectionRef} className="hero" aria-label="Coming soon">
-      <div ref={plateRef} className="hero-plate">
-        <div data-gem-anchor="hero" className="hero-gem-anchor">
-          {/* Only shown when WebGL is unavailable (html.no-webgl). */}
-          <GemMark className="gem-fallback-mark" />
+    <section id="hero" ref={track} className="hero" aria-label="Coming soon">
+      <div ref={pin} className="hero-pin">
+        <div data-gem="hero" className="hero-mark">
+          <i className="still-gem" />
         </div>
-        <h1 ref={titleRef} className="hero-title">
-          <span className="hero-line">
-            <SplitLetters text="Coming" />
+
+        <h1 className="hero-title">
+          <span ref={one} className="hero-line">
+            Coming
           </span>{" "}
-          <span className="hero-line hero-line-2">
-            <span className="hero-soon" data-plate="gradient">
-              soon.
-            </span>
+          <span ref={two} className="hero-line hero-line-2">
+            soon.
           </span>
         </h1>
-      </div>
 
-      <div ref={uiRef} className="hero-ui">
-        <div className="hero-eyebrow" data-rise>
-          <SectionLabel index="01">Sapphire Servers</SectionLabel>
-        </div>
-        <div className="hero-foot">
-          <div>
-            <p className="hero-copy" data-rise style={{ "--d": "0.12s" } as React.CSSProperties}>
-              A new era of hosting is being rewritten from the ground up — quieter, faster, and
-              built for what comes next.
-            </p>
-            <div className="hero-cta" data-rise style={{ "--d": "0.24s" } as React.CSSProperties}>
-              <button
-                ref={ctaMagnet}
-                type="button"
-                className="btn btn-sapphire"
-                onClick={() => scrollToId("newsletter")}
-              >
-                Sign up for the newsletter
-                <span className="btn-arrow btn-arrow-down">
-                  <ArrowDown className="h-4 w-4" />
-                </span>
-              </button>
-            </div>
+        <div ref={ui} className="hero-ui">
+          <div className="hero-label" data-enter>
+            <Label>Sapphire Servers</Label>
           </div>
-          <div
-            className="scroll-hint"
-            aria-hidden
-            data-rise
-            style={{ "--d": "0.4s" } as React.CSSProperties}
-          >
-            scroll
-            <i />
+          <div className="hero-foot">
+            <div className="hero-words">
+              <p className="hero-copy" data-enter style={{ "--d": "0.1s" } as Vars}>
+                A new era of hosting is being rewritten from the ground up — quieter, faster, and
+                built for what comes next.
+              </p>
+              <div data-enter style={{ "--d": "0.2s" } as Vars}>
+                <button
+                  ref={cta}
+                  type="button"
+                  className="btn btn-ice"
+                  onClick={() => goTo("signup")}
+                >
+                  <Roll>Sign up for the newsletter</Roll>
+                  <ArrowDown className="btn-icon" />
+                </button>
+              </div>
+            </div>
+            <div className="hero-scroll" aria-hidden data-enter style={{ "--d": "0.35s" } as Vars}>
+              scroll
+              <i />
+            </div>
           </div>
         </div>
       </div>

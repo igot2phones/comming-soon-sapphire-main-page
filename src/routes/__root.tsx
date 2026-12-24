@@ -72,15 +72,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#02030a" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { name: "theme-color", content: "#01030a" },
+      { title: "Sapphire Servers" },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
+      { property: "og:site_name", content: "Sapphire Servers" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       // Typefaces are self-hosted (public/fonts); preload the ones the first
@@ -107,10 +103,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+/**
+ * Runs before first paint: pick the layout for this visitor so nothing jumps
+ * later. The page is served as `no-gl`, the static version; with scripting it
+ * becomes the live one (or `is-still` for reduced motion). If the app hasn't
+ * taken over after a while, go back and stay there.
+ */
+const EARLY = `(function(){var c=document.documentElement.classList;
+c.remove("no-gl");c.add(matchMedia("(prefers-reduced-motion: reduce)").matches?"is-still":"is-live");
+setTimeout(function(){if(!c.contains("is-set")){c.remove("is-live","is-still");c.add("no-gl")}},9000)})()`;
+
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className="no-gl" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: EARLY }} />
         <HeadContent />
       </head>
       <body>

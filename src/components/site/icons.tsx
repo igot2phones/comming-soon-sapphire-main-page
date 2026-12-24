@@ -107,12 +107,3 @@ export function ArrowDown({ className = "" }: IconProps) {
     </svg>
   );
 }
-
-/** Four-point star used as the marquee separator. */
-export function Star({ className = "" }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className={className} fill="currentColor">
-      <path d="M12 0c.9 6.6 4.5 10.2 12 12-7.5 1.8-11.1 5.4-12 12-.9-6.6-4.5-10.2-12-12C7.5 10.2 11.100 6.6 12 0z" />
-    </svg>
-  );
-}

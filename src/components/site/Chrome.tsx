@@ -1,180 +1,135 @@
 import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@/hooks/useFrame";
-import { damp } from "@/lib/motion";
-import { DISCORD_URL, scrollToId } from "@/lib/site";
+import { DISCORD_URL, goTo } from "@/lib/site";
 import { DiscordIcon, GemMark } from "./icons";
+import { Roll, type Vars } from "./text";
 
-/**
- * Fixed header: wordmark left, Discord + notify shortcut right. A dark
- * scrim fades in behind it once page content starts scrolling underneath
- * (i.e. after the hero), so the chrome stays legible without boxing in the
- * hero itself.
- */
+/** Brand on the left; Discord and a shortcut to the form on the right. */
 export function SiteHeader() {
   const ref = useRef<HTMLElement>(null);
-  const aboutTop = useRef(1e5);
+  const about = useRef(1e5);
   const solid = useRef(false);
 
+  // Once copy scrolls beneath it, a soft shadow keeps the header readable.
   useFrame(
     (m) => {
-      const on = aboutTop.current < m.vh * 0.3;
-      if (on !== solid.current) {
-        solid.current = on;
-        ref.current?.classList.toggle("is-solid", on);
-      }
+      const on = about.current < m.vh * 0.4;
+      if (on === solid.current) return;
+      solid.current = on;
+      ref.current?.classList.toggle("is-solid", on);
     },
     () => {
-      aboutTop.current = document.getElementById("about")?.getBoundingClientRect().top ?? 1e5;
+      about.current = document.getElementById("about")?.getBoundingClientRect().top ?? 1e5;
     },
   );
 
+  // Buttons carry a highlight that follows the pointer across them.
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const btn = (e.target as Element | null)?.closest?.<HTMLElement>(".btn");
+      if (!btn) return;
+      const r = btn.getBoundingClientRect();
+      btn.style.setProperty("--mx", `${(e.clientX - r.left).toFixed(0)}px`);
+      btn.style.setProperty("--my", `${(e.clientY - r.top).toFixed(0)}px`);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+
   return (
-    <header ref={ref} className="site-header">
+    <header ref={ref} className="header">
       <a
         href="#top"
         className="brand"
         aria-label="Sapphire Servers — back to top"
         onClick={(e) => {
           e.preventDefault();
-          scrollToId("hero");
+          goTo("top");
         }}
-        data-rise
+        data-enter
       >
         <GemMark className="brand-mark" />
-        <span>Sapphire Servers</span>
+        Sapphire Servers
       </a>
-      <div className="header-actions" data-rise style={{ "--d": "0.1s" } as React.CSSProperties}>
+      <div className="header-end" data-enter style={{ "--d": "0.08s" } as Vars}>
         <a
           href={DISCORD_URL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Join the Sapphire Servers Discord"
-          className="icon-btn"
+          className="btn btn-glass btn-round"
         >
-          <DiscordIcon className="h-4 w-4" />
+          <DiscordIcon className="btn-icon" />
         </a>
-        <button
-          type="button"
-          className="btn btn-ghost header-pill"
-          onClick={() => scrollToId("newsletter")}
-        >
-          Notify Me
+        <button type="button" className="btn btn-glass btn-small" onClick={() => goTo("signup")}>
+          <Roll>Notify Me</Roll>
         </button>
       </div>
     </header>
   );
 }
 
-const SECTIONS = [
-  { id: "hero", n: "01", label: "Coming soon" },
-  { id: "about", n: "02", label: "About the Redesign" },
-  { id: "newsletter", n: "03", label: "Stay in the loop" },
+const STOPS = [
+  { id: "top", el: "hero", label: "Coming soon" },
+  { id: "about", el: "about", label: "About the Redesign" },
+  { id: "newsletter", el: "newsletter", label: "Stay in the loop" },
 ] as const;
 
 /**
- * Page progress: a hairline along the top edge (all screens) and a numbered
- * section rail on the right (desktop). Active section = the last one whose
- * top has crossed the middle of the viewport.
+ * A thin rail on the right edge: one mark per section, and a bead of light
+ * that travels between them with the scroll. Desktop only.
  */
-export function Progress() {
-  const barRef = useRef<HTMLSpanElement>(null);
-  const [active, setActive] = useState<string>(SECTIONS[0].id);
+export function Rail() {
+  const bead = useRef<HTMLSpanElement>(null);
   const tops = useRef<number[]>([]);
-  const activeRef = useRef(active);
+  const activeRef = useRef(0);
+  const last = useRef(-1);
+  const [active, setActive] = useState(0);
 
   useFrame(
     (m) => {
-      if (barRef.current) {
-        const p = m.max > 0 ? m.y / m.max : 0;
-        barRef.current.style.scale = `${p.toFixed(4)} 1`;
+      const t = tops.current;
+      if (t.length < STOPS.length) return;
+      let now = 0;
+      let along = 0;
+      for (let i = 0; i < STOPS.length; i++) {
+        if (t[i] > m.vh * 0.5) break;
+        now = i;
+        const end = i + 1 < STOPS.length ? t[i + 1] : t[i] + (m.max - m.y) + m.vh * 0.001;
+        const f = Math.min(1, Math.max(0, -t[i] / Math.max(1, end - t[i])));
+        along = i + (i + 1 < STOPS.length ? f : 0);
       }
-      let current: string = SECTIONS[0].id;
-      SECTIONS.forEach((s, i) => {
-        if (i > 0 && tops.current[i] <= m.vh / 2) current = s.id;
-      });
-      if (current !== activeRef.current) {
-        activeRef.current = current;
-        setActive(current);
+      if (Math.abs(along - last.current) > 0.002) {
+        last.current = along;
+        if (bead.current)
+          bead.current.style.transform = `translate3d(0,${(along * 2.5).toFixed(3)}rem,0)`;
+      }
+      if (now !== activeRef.current) {
+        activeRef.current = now;
+        setActive(now);
       }
     },
     () => {
-      tops.current = SECTIONS.map(
-        (s) => document.getElementById(s.id)?.getBoundingClientRect().top ?? Infinity,
+      tops.current = STOPS.map(
+        (s) => document.getElementById(s.el)?.getBoundingClientRect().top ?? 1e5,
       );
     },
   );
 
   return (
-    <>
-      <div className="progress" aria-hidden>
-        <span ref={barRef} />
-      </div>
-      <nav className="rail" aria-label="Sections">
-        {SECTIONS.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className="rail-item"
-            aria-label={s.label}
-            aria-current={active === s.id ? "true" : undefined}
-            onClick={() => scrollToId(s.id)}
-          >
-            {s.n}
-          </button>
-        ))}
-      </nav>
-    </>
+    <nav className="rail" aria-label="Sections" data-enter style={{ "--d": "0.4s" } as Vars}>
+      {STOPS.map((s, i) => (
+        <button
+          key={s.id}
+          type="button"
+          aria-label={s.label}
+          aria-current={active === i ? "true" : undefined}
+          onClick={() => goTo(s.id)}
+        >
+          <span aria-hidden>{s.label}</span>
+        </button>
+      ))}
+      <span ref={bead} className="rail-bead" aria-hidden />
+    </nav>
   );
-}
-
-/**
- * A soft ring that trails the pointer and swells over anything clickable.
- * Purely additive — the native cursor stays, so nothing depends on it.
- * Fine pointers only; never shown under reduced motion.
- */
-export function Cursor() {
-  const ref = useRef<HTMLDivElement>(null);
-  const pos = useRef({ x: 0, y: 0, init: false });
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const over = (e: PointerEvent) => {
-      const hot = !!(e.target as Element | null)?.closest?.(
-        "a, button, input, textarea, select, label, [role='button']",
-      );
-      el.classList.toggle("is-hot", hot);
-    };
-    const down = () => el.classList.add("is-down");
-    const up = () => el.classList.remove("is-down");
-    const leave = () => el.classList.remove("is-on");
-    window.addEventListener("pointerover", over, { passive: true });
-    window.addEventListener("pointerdown", down, { passive: true });
-    window.addEventListener("pointerup", up, { passive: true });
-    document.documentElement.addEventListener("pointerleave", leave);
-    return () => {
-      window.removeEventListener("pointerover", over);
-      window.removeEventListener("pointerdown", down);
-      window.removeEventListener("pointerup", up);
-      document.documentElement.removeEventListener("pointerleave", leave);
-    };
-  }, []);
-
-  useFrame((m) => {
-    const el = ref.current;
-    if (!el || !m.fine || m.reduced || !m.pointerSeen) return;
-    const p = pos.current;
-    if (!p.init) {
-      p.x = m.px;
-      p.y = m.py;
-      p.init = true;
-      el.classList.add("is-on");
-    }
-    p.x = damp(p.x, m.px, 16, m.dt);
-    p.y = damp(p.y, m.py, 16, m.dt);
-    el.style.translate = `${p.x.toFixed(1)}px ${p.y.toFixed(1)}px`;
-    if (!el.classList.contains("is-on")) el.classList.add("is-on");
-  });
-
-  return <div ref={ref} aria-hidden className="cursor-ring" />;
 }
