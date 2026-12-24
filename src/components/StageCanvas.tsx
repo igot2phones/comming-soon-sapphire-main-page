@@ -29,14 +29,17 @@ function pickTier(): Tier {
   return modest ? "mid" : "high";
 }
 
-const loadImage = (src: string) =>
-  new Promise<HTMLImageElement | null>((resolve) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
+/** Loaded *and* decoded, so drawing it later doesn't hold up a frame. */
+const loadImage = async (src: string) => {
+  const img = new Image();
+  img.src = src;
+  try {
+    await img.decode();
+    return img;
+  } catch {
+    return null;
+  }
+};
 
 /** One seamless loop of words, with a cut stone between them. */
 function setBand(words: string[]) {
@@ -186,12 +189,15 @@ export function StageCanvas() {
           idle.push(m.gap);
           return;
         }
-        if (!governor && !tune(stage)) return giveUp();
+        if (!governor) {
+          if (!tune(stage)) return giveUp();
+          // The curtain didn't wait for us: skip the ceremony and fade in.
+          if (bus.ignited) bus.brisk = true;
+        }
       } catch (err) {
         console.warn("[stage]", err);
         return giveUp();
       }
-      html.classList.add("is-set");
       if (bus.plate && plateVersion !== bus.plateVersion) {
         plateVersion = bus.plateVersion;
         stage.setPlate(bus.plate.canvas, bus.plate.rect, bus.plate.sample(stage.dustCount));
@@ -204,6 +210,9 @@ export function StageCanvas() {
         stillKey = key;
       } else if (governor) stage.quality = governor.update(m.gap, stage.quality, stage.strain);
       stage.render(view, director.cut, window.__lab?.scale);
+      // From here on the stage draws the headline. (A late one fades in over
+      // the page's own first, so nothing blinks.)
+      if (!bus.ignited || view.post.fade > 0.98) html.classList.add("is-set");
     });
 
     // The stone can be grabbed, thrown and tapped wherever it is on the page.

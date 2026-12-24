@@ -250,6 +250,12 @@ export class LiveCut {
   get moving() {
     return this.t < 1;
   }
+  /** Pairs up to the last one that touches the stone. */
+  get count() {
+    let n = PAIRS;
+    while (n > 1 && this.pairs[n * 4 - 1] >= PARKED) n--;
+    return n;
+  }
 
   cutTo(cut: Cut, seconds: number, glow = 1) {
     if (cut === this.to) return;

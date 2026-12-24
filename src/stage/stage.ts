@@ -171,6 +171,10 @@ export class Stage {
   private bloom: Target[] = [];
   private rays: [Target, Target];
   private env: WebGLTexture;
+  private envFbo: WebGLFramebuffer;
+  private hasShots = false;
+  /** Next wall of the studio to re-render; 6 when all are up to date. */
+  private toBake = 6;
   private readonly envSize: number;
   private shots: WebGLTexture;
   private plate: WebGLTexture;
@@ -225,6 +229,7 @@ export class Stage {
 
     this.envSize = has.env;
     this.env = this.cubemap(has.env);
+    this.envFbo = ctx.gl.createFramebuffer();
     this.shots = this.shotArray();
     this.plate = ctx.blank();
     this.type = [ctx.blank(), ctx.blank()];
@@ -291,34 +296,34 @@ export class Stage {
     if (!all.every((p) => p.settled(this.ctx.parallel))) return false;
     all.forEach((p) => p.finish());
     this.finished = true;
-    this.bakeEnv(0);
+    for (let i = 0; i < 6; i++) this.bakeFace(i);
     return true;
   }
 
-  private bakeEnv(shotGain: number) {
+  /** Render one wall of the studio the stone sits in. */
+  private bakeFace(i: number) {
     const { ctx } = this;
     const { gl } = ctx;
-    const size = this.envSize;
-    const fbo = gl.createFramebuffer();
-    const p = this.programs.env.use();
+    const [f, r, u] = CUBE_FACES[i];
     ctx.blendOff();
-    p.tex("uShots", 0, this.shots, gl.TEXTURE_2D_ARRAY).f("uShotGain", shotGain);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.viewport(0, 0, size, size);
-    CUBE_FACES.forEach(([f, r, u], i) => {
-      gl.framebufferTexture2D(
-        gl.FRAMEBUFFER,
-        gl.COLOR_ATTACHMENT0,
-        gl.TEXTURE_CUBE_MAP_POSITIVE_X + i,
-        this.env,
-        0,
-      );
-      p.f("uF", ...f)
-        .f("uR", ...r)
-        .f("uU", ...u);
-      ctx.draw();
-    });
-    gl.deleteFramebuffer(fbo);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.envFbo);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      gl.COLOR_ATTACHMENT0,
+      gl.TEXTURE_CUBE_MAP_POSITIVE_X + i,
+      this.env,
+      0,
+    );
+    gl.viewport(0, 0, this.envSize, this.envSize);
+    this.programs.env
+      .use()
+      .tex("uShots", 0, this.shots, gl.TEXTURE_2D_ARRAY)
+      .f("uShotGain", this.hasShots ? 1 : 0)
+      .f("uF", ...f)
+      .f("uR", ...r)
+      .f("uU", ...u);
+    ctx.draw();
+    if (i < 5) return;
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.env);
     gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
   }
@@ -418,7 +423,9 @@ export class Stage {
     });
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-    if (this.finished) this.bakeEnv(1);
+    this.hasShots = true;
+    // Already running? Then re-light the studio one wall per frame.
+    if (this.finished) this.toBake = 0;
   }
 
   /**
@@ -514,6 +521,7 @@ export class Stage {
     const gy = gem.y * persp;
     const gr = gem.scale * persp;
     const light = gem.light * gem.alpha;
+    if (this.toBake < 6) this.bakeFace(this.toBake++);
 
     // ---- gas ----
     ctx.blendOff();
@@ -689,6 +697,7 @@ export class Stage {
       .use()
       .fv("uPairs", 4, cut.pairs)
       .fv("uHeat", 1, cut.heat)
+      .i("uCount", cut.count)
       .f("uCaps", cut.top, cut.bottom)
       .f("uBound", cut.bound)
       .f("uPos", gem.x, gem.y, gem.z)
@@ -877,6 +886,7 @@ export class Stage {
       gl.deleteFramebuffer(t.fbo);
       gl.deleteTexture(t.tex);
     });
+    gl.deleteFramebuffer(this.envFbo);
     [this.env, this.shots, this.plate, ...this.type].forEach((t) => gl.deleteTexture(t));
     this.buffers.forEach((b) => gl.deleteBuffer(b));
     gl.deleteVertexArray(this.dustVao);

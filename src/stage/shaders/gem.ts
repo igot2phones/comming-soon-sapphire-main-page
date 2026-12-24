@@ -12,10 +12,13 @@ import { PAIRS } from "../cuts";
 export const GEM_FRAG = `#version 300 es
 precision highp float;
 precision highp samplerCube;
-#define NP ${PAIRS}
+#define MAX_PAIRS ${PAIRS}
 
-uniform vec4 uPairs[NP];
-uniform float uHeat[NP];
+uniform vec4 uPairs[MAX_PAIRS];
+uniform float uHeat[MAX_PAIRS];
+// How many are in use. Not a constant on purpose: Direct3D's compiler unrolls
+// loops it can count, which takes it seconds here and gains nothing.
+uniform int uCount;
 uniform vec2 uCaps;
 uniform float uBound;
 uniform vec3 uPos;
@@ -67,6 +70,12 @@ float fresnel(float ci, float ct) {
   return 0.5 * (rs * rs + rp * rp);
 }
 
+// Safe to divide by. Keeps the sign: a ray almost parallel to a facet must
+// miss it far behind, not far ahead, or that pixel drops out of the stone.
+float apart(float d) {
+  return abs(d) < 1e-6 ? (d < 0.0 ? -1e-6 : 1e-6) : d;
+}
+
 // Light dancing on the inner walls, like the floor of a pool.
 float caustic(vec3 p) {
   vec3 q = p * 4.2;
@@ -95,20 +104,20 @@ void main() {
   vec3 nN = vec3(0.0, 1.0, 0.0);
   vec3 nB = nN;
   int hit = -1;
-  for (int i = 0; i < NP; i++) {
+  for (int i = 0; i < uCount; i++) {
     vec4 q = uPairs[i];
     float h = q.x * dl.x + q.z * dl.z;
     float v = q.y * dl.y;
     float ph = q.x * ro.x + q.z * ro.z;
     float pv = q.w - q.y * ro.y;
     float dn = v + h;
-    float t = (pv - ph) / (abs(dn) < 1e-6 ? 1e-6 : dn);
+    float t = (pv - ph) / apart(dn);
     if (dn < 0.0) {
       if (t > tN) { tB = tN; nB = nN; tN = t; nN = q.xyz; hit = i; }
       else if (t > tB) { tB = t; nB = q.xyz; }
     } else tF = min(tF, t);
     dn = v - h;
-    t = (pv + ph) / (abs(dn) < 1e-6 ? 1e-6 : dn);
+    t = (pv + ph) / apart(dn);
     if (dn < 0.0) {
       if (t > tN) { tB = tN; nB = nN; tN = t; nN = vec3(-q.x, q.y, -q.z); hit = i; }
       else if (t > tB) { tB = t; nB = vec3(-q.x, q.y, -q.z); }
@@ -190,7 +199,7 @@ void main() {
     float te = 1e9;
     float tE = 1e9;
     vec3 ne = vec3(0.0, 1.0, 0.0);
-    for (int i = 0; i < NP; i++) {
+    for (int i = 0; i < uCount; i++) {
       vec4 q = uPairs[i];
       float h = q.x * dir.x + q.z * dir.z;
       float v = q.y * dir.y;
@@ -224,7 +233,7 @@ void main() {
       vec2 P = (pos + dir * te).xz;
       float gap = 1e3;  // to the opening's edge
       float wide = 1e3; // its radius
-      for (int i = 0; i < NP; i++) {
+      for (int i = 0; i < uCount; i++) {
         vec4 q = uPairs[i];
         float l = max(length(q.xz), 1e-3);
         float w = (q.w + q.y * uCaps.y) / l;

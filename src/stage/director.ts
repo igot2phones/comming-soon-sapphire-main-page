@@ -315,6 +315,8 @@ export class Director {
   private pillar = PILLARS[0];
   /** Seconds since the stone was lit; -1 while the curtain is down. */
   private lit = -1;
+  /** Seconds since the first frame after that. */
+  private shown = 0;
   private flash = 0;
   private landed = false;
 
@@ -475,7 +477,7 @@ export class Director {
       smoothstep(0.8, 2.6, lit) *
       (inHero ? 1 - smoothstep(0.24, 0.46, dive) : ramp(0.1, 0.7, trip.about));
     v.post.aberration = 0.0026 + rush * 0.01 + plunge * 0.018 + this.flash * 0.01;
-    v.post.fade = smoothstep(0, 0.7, lit);
+    v.post.fade = smoothstep(0, 0.7, this.shown);
     return v;
   }
 
@@ -510,7 +512,10 @@ export class Director {
       if (this.lit > 0) cut.blend(cuts.brilliant, cuts.brilliant, 1);
       else if (inHero) cut.cutTo(cuts.brilliant, 1.9, 1);
     }
-    if (this.lit >= 0) this.lit += settle.now ? 9 : dt;
+    if (this.lit >= 0) {
+      this.lit += settle.now ? 9 : dt;
+      this.shown += settle.now ? 9 : dt;
+    }
 
     // The stone lands as the dot on the wordmark's i.
     if (!this.landed && footer > 0.985) {
