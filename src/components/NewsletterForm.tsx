@@ -64,45 +64,62 @@ export function NewsletterForm() {
   useEffect(() => {
     if (!SITE_KEY) return; // Local dev without reCAPTCHA configured.
     let cancelled = false;
-    loadRecaptchaScript()
-      .then(() => {
-        if (cancelled || !widgetContainerRef.current || !window.grecaptcha) {
-          if (!cancelled && !window.grecaptcha) setWidgetFailed(true);
-          return;
-        }
-        const doRender = () => {
-          if (cancelled || !widgetContainerRef.current || !window.grecaptcha) return;
-          try {
-            widgetIdRef.current = window.grecaptcha.render(widgetContainerRef.current, {
-              sitekey: SITE_KEY,
-              theme: "dark",
-              size: "normal",
-              callback: (token: string) => {
-                tokenRef.current = token;
-              },
-              "expired-callback": () => {
-                tokenRef.current = "";
-              },
-              "error-callback": () => {
-                tokenRef.current = "";
-                setWidgetFailed(true);
-              },
-            });
-          } catch {
-            setWidgetFailed(true);
+    const load = () => {
+      loadRecaptchaScript()
+        .then(() => {
+          if (cancelled || !widgetContainerRef.current || !window.grecaptcha) {
+            if (!cancelled && !window.grecaptcha) setWidgetFailed(true);
+            return;
           }
-        };
-        if (typeof window.grecaptcha.ready === "function") {
-          window.grecaptcha.ready(doRender);
-        } else {
-          doRender();
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setWidgetFailed(true);
-      });
+          const doRender = () => {
+            if (cancelled || !widgetContainerRef.current || !window.grecaptcha) return;
+            try {
+              widgetIdRef.current = window.grecaptcha.render(widgetContainerRef.current, {
+                sitekey: SITE_KEY,
+                theme: "dark",
+                size: "normal",
+                callback: (token: string) => {
+                  tokenRef.current = token;
+                },
+                "expired-callback": () => {
+                  tokenRef.current = "";
+                },
+                "error-callback": () => {
+                  tokenRef.current = "";
+                  setWidgetFailed(true);
+                },
+              });
+            } catch {
+              setWidgetFailed(true);
+            }
+          };
+          if (typeof window.grecaptcha.ready === "function") {
+            window.grecaptcha.ready(doRender);
+          } else {
+            doRender();
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setWidgetFailed(true);
+        });
+    };
+    // Google's script is heavy. Fetch it once the form comes within reach,
+    // not in the middle of the opening scene.
+    let near: IntersectionObserver | null = null;
+    if (widgetContainerRef.current && typeof IntersectionObserver !== "undefined") {
+      near = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          near?.disconnect();
+          load();
+        },
+        { rootMargin: "250% 0px" },
+      );
+      near.observe(widgetContainerRef.current);
+    } else load();
     return () => {
       cancelled = true;
+      near?.disconnect();
       // reCAPTCHA has no "remove" API; reset clears any pending token.
       if (widgetIdRef.current !== null && window.grecaptcha) {
         try {
@@ -244,7 +261,7 @@ export function NewsletterForm() {
       {SITE_KEY && (
         <div
           ref={widgetContainerRef}
-          className="signup-captcha flex min-h-[78px] justify-center sm:justify-start"
+          className="signup-captcha"
           aria-label="Verification challenge"
         />
       )}

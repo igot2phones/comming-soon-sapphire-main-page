@@ -96,6 +96,7 @@ export const FINAL_FRAG = `#version 300 es
 precision highp float;
 uniform sampler2D uScene;
 uniform sampler2D uBloom;
+uniform sampler2D uFrost; // the same light, blurrier
 uniform sampler2D uRays;
 uniform vec2 uUsed;
 uniform vec2 uTexel;   // one scene pixel, in uv of the used area
@@ -167,6 +168,11 @@ vec3 shafts(vec3 r, vec2 sp) {
   beam += vec3(0.20, -0.07, 0.0) * max(split, 0.0) + vec3(-0.03, 0.13, 0.0) * max(-split, 0.0);
   float away = distance(sp, uGemDisc.xy) / (uGemDisc.z + 0.10);
   float e = dot(r, vec3(0.15, 0.30, 0.75)) / (1.0 + away * away * 0.22);
+  // Dust in the air breaks a beam into fine streaks. (Circling offset: the
+  // clock wraps every ten minutes and nobody should see it.)
+  vec2 dir = normalize(sp - uGemDisc.xy + 1e-5);
+  vec2 drift = 3.0 * vec2(cos(uTime * 0.010472), sin(uTime * 0.010472));
+  e *= 0.50 + 0.62 * vnoise(dir * 8.0 + drift) + 0.40 * vnoise(dir * 21.0 - drift * 1.7);
   return max(beam, vec3(0.0)) * e / (1.0 + e * 1.1);
 }
 
@@ -232,9 +238,9 @@ void main() {
     for (int i = 0; i < 12; i++) {
       float a = float(i) * 2.39996;
       float r = sqrt((float(i) + 0.5) / 12.0) * 0.024;
-      frost += textureLod(uBloom, uv + vec2(cos(a) / uAspect, sin(a)) * r, 0.0).rgb;
+      frost += textureLod(uFrost, uv + vec2(cos(a) / uAspect, sin(a)) * r, 0.0).rgb;
     }
-    frost = frost * (0.19 / 12.0) + rays * 0.35;
+    frost = frost * (0.23 / 12.0) + rays * 0.35;
     frost /= 1.0 + 6.0 * max(frost.r, max(frost.g, frost.b));
     c = mix(c, mix(frost + body, c * 0.85 + body * 0.6, rim * 0.72), glass) + sheen;
   }

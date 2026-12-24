@@ -12,9 +12,11 @@ export function goTo(id: "top" | "about" | "newsletter" | "signup") {
   const r = el.getBoundingClientRect();
   if (id !== "signup") return flyTo(r.top + window.scrollY);
   const field = el.querySelector<HTMLInputElement>("input[type=email]");
-  const panel = field?.closest(".panel")?.getBoundingClientRect() ?? r;
-  const room = Math.max(72, (motion.vh - panel.height) / 2);
-  flyTo(panel.top + window.scrollY - room, () => {
+  // offsetHeight, and the container's top: the panel itself may still be
+  // shifted by its entrance animation.
+  const height = field?.closest<HTMLElement>(".panel")?.offsetHeight ?? r.height;
+  const room = Math.max(72, (motion.vh - height) / 2);
+  flyTo(r.top + window.scrollY - room, () => {
     // Don't pop up a phone keyboard uninvited.
     if (motion.fine) field?.focus({ preventScroll: true });
   });

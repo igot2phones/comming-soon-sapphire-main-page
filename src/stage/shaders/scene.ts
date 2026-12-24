@@ -350,12 +350,8 @@ vec3 place(int id, vec4 s, float idx, out float size, out float lum) {
     float d = length(to);
     float y = 0.055 * sin(x * 1.3 + uTime * 0.7) * sin(z * 1.1 - uTime * 0.5);
     y += 0.085 * sin(d * 3.0 - uTime * 2.0) * exp(-d * 0.20);
-    float crest = 0.0;
-    for (int k = 0; k < 4; k++) {
-      float age = uPulse[k];
-      float w = (d - age * 3.4) / 0.42;
-      crest += exp(-w * w) * exp(-age * 0.8);
-    }
+    vec4 front = (d - uPulse * 3.4) / 0.42;
+    float crest = dot(exp(-front * front), exp(-uPulse * 0.8));
     y += crest * 0.42;
     lum = (0.16 + 3.2 * max(y, 0.0) + crest * 1.6 + 0.55 * exp(-d * 0.55)) * smoothstep(-13.0, -6.0, z);
     size = 1.15 + crest;

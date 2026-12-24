@@ -140,12 +140,17 @@ void main() {
     float sinE = sqrt(max(1.0 - dot(nN, nB) * dot(nN, nB), 1e-3));
     float edge = (tN - tB) * -dot(nB, dl) / sinE;
     float bevel = 1.0 - smoothstep(0.0, max(0.008, px * 2.2), abs(edge));
-    vec3 nS = normalize(mix(nN, nN + nB, bevel));
     float ci = clamp(dot(-dl, nN), 0.0, 1.0);
     fr = F0 + (1.0 - F0) * pow(1.0 - ci, 5.0);
-    vec3 rw = uRot * reflect(dl, nS);
-    surface = sky(rw, 0.4 + bevel * 3.4) + keyLight(rw);
-    surface *= (0.62 + bevel * 1.2) * vec3(0.80, 0.90, 1.10);
+    vec3 rw = uRot * reflect(dl, nN);
+    surface = sky(rw, 0.4) + keyLight(rw);
+    if (bevel > 0.0) {
+      // Polished edges are narrow facets of their own, halfway between their
+      // neighbours: one even glint along the whole line, no sub-pixel sparks.
+      vec3 re = uRot * reflect(dl, normalize(nN + nB));
+      surface = mix(surface, sky(re, 3.6) + keyLight(re) * 0.35, bevel);
+    }
+    surface *= (0.62 + bevel * 1.3) * vec3(0.80, 0.90, 1.10);
     // Facets fresh off the wheel are still glowing.
     if (hit >= 0) through += uHeat[hit] * (0.07 + 1.6 * bevel) * vec3(0.42, 0.72, 1.35) * 1.8;
     dir = refract(dl, nN, 1.0 / IOR);
@@ -157,13 +162,15 @@ void main() {
       vec3 P = uPos + (uRot * pos) * uScale;
       vec3 tint = exp(-ABSORB * 0.55);
       for (int c = 0; c < 3; c++) {
+        // One colour at a time, each bent a little differently.
+        vec3 one = vec3(c == 0, c == 1, c == 2);
         vec3 dw = uRot * refract(dl, nN, 1.0 / (1.34 + float(c) * 0.045));
         float tp = (uPos.z - uScale * 1.15 - P.z) / min(dw.z, -0.05);
         vec3 H = P + dw * tp;
         vec2 st = (H.xy * uFocal / -H.z - uPlateRect.xy) / (uPlateRect.zw - uPlateRect.xy);
         vec2 ink = all(greaterThan(st, vec2(0.0))) && all(lessThan(st, vec2(1.0)))
           ? textureLod(uPlate, st, 0.0).rg : vec2(0.0);
-        through[c] += max(ink.r, ink.g * 0.85) * uPlateMix * 0.85 * (0.35 + 0.65 * tint[c]);
+        through += one * max(ink.r, ink.g * 0.85) * uPlateMix * 0.85 * (0.35 + 0.65 * tint);
       }
     }
   } else {

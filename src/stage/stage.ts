@@ -332,7 +332,6 @@ export class Stage {
   calibrate(cut: LiveCut, vw: number, vh: number): boolean {
     const { ctx } = this;
     const { gl } = ctx;
-    if (!gl.getExtension("EXT_color_buffer_float")) return true;
     const w = 256;
     const h = 160;
     const BOUNCES = 6;
@@ -365,17 +364,20 @@ export class Stage {
 
     const start = performance.now();
     time(1);
+    // Can't read it back? Then trust the device class and adjust on the go.
+    const blind = gl.getError() !== gl.NO_ERROR;
     let draws = 1;
     let ms = time(1);
-    while (ms < 4 && draws < 64) ms = time((draws *= 4));
+    while (!blind && ms < 4 && draws < 64) ms = time((draws *= 4));
     // Idle GPUs need a moment to wake up: go on until it stops getting faster.
-    for (let same = 0; same < 3 && performance.now() - start < 200; ) {
+    for (let same = blind ? 3 : 0; same < 3 && performance.now() - start < 200; ) {
       const again = time(draws);
       same = again > ms * 0.92 ? same + 1 : 0;
       ms = Math.min(ms, again);
     }
     gl.deleteFramebuffer(patch.fbo);
     gl.deleteTexture(patch.tex);
+    if (blind) return true;
 
     const cost = ms / draws / BOUNCES / ((w * h) / 1e6);
     const best = fit(cost, (vw * vh) / 1e6, this.cap);
@@ -655,6 +657,7 @@ export class Stage {
       .tex("uScene", 0, this.scene.tex)
       .tex("uBloom", 1, l0.tex)
       .tex("uRays", 2, rb.tex)
+      .tex("uFrost", 4, this.bloom[1].tex)
       .f("uUsed", usedX, usedY)
       .f("uTexel", 1 / sw, 1 / sh)
       .f("uAspect", aspect)

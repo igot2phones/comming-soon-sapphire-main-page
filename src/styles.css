@@ -114,7 +114,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    overflow-x: hidden;
     overflow-x: clip;
   }
   ::selection {
@@ -403,7 +402,7 @@
     position: absolute;
     inset: 0 0 -3rem;
     z-index: -1;
-    background: linear-gradient(180deg, rgb(1 3 10 / 0.86), rgb(1 3 10 / 0.5) 50%, transparent);
+    background: linear-gradient(180deg, rgb(1 3 10 / 0.94), rgb(1 3 10 / 0.72) 45%, transparent);
     opacity: 0;
     transition: opacity 0.7s ease;
   }
@@ -420,6 +419,13 @@
     font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  @media (max-width: 345px) {
+    /* Just the mark; the link keeps its full name for assistive tech. */
+    .brand {
+      font-size: 0;
+    }
   }
   .brand-mark {
     width: 1.5rem;
@@ -566,7 +572,8 @@
     text-align: center;
     pointer-events: none;
   }
-  .hero-ui button {
+  .hero-ui button,
+  .hero-copy {
     pointer-events: auto;
   }
   .hero-label {
@@ -913,6 +920,8 @@
   /* ---------------------------------------------------------------- form */
   .signup {
     display: grid;
+    /* Never let the fixed-width captcha stretch the form. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.9rem;
     max-width: 33rem;
     container-type: inline-size;
@@ -966,10 +975,35 @@
       border-radius: 999px;
     }
   }
-  /* reCAPTCHA is a fixed 304px: ease it down on the narrowest phones. */
-  @media (max-width: 359px) {
+  /* reCAPTCHA is always 304 by 78 px: ease it down to fit narrow phones. */
+  .signup-captcha {
+    display: flex;
+    min-height: 78px;
+    transform-origin: 0 0;
+  }
+  .signup-captcha > * {
+    flex: none;
+  }
+  @container (max-width: 303px) {
     .signup-captcha {
-      scale: 0.86;
+      min-height: 71px;
+      transform: scale(0.91);
+    }
+    .signup-input {
+      padding-inline: 0.85rem;
+      letter-spacing: -0.015em;
+    }
+  }
+  @container (max-width: 276px) {
+    .signup-captcha {
+      min-height: 66px;
+      transform: scale(0.84);
+    }
+  }
+  @container (max-width: 255px) {
+    .signup-captcha {
+      min-height: 58px;
+      transform: scale(0.74);
     }
   }
   .signup-status {
@@ -1016,9 +1050,11 @@
   .wordmark > span {
     position: relative;
     display: inline-block;
-    margin-bottom: -0.1em;
+    /* Room for the parts that lean out of their box, or they get cut off. */
+    padding: 0.14em 0.08em 0;
+    margin: -0.14em -0.08em -0.1em;
     color: transparent;
-    background: linear-gradient(180deg, #e6f0ff 6%, #7ea9ff 46%, rgb(43 86 214 / 0.2) 88%);
+    background: linear-gradient(180deg, #e6f0ff 20%, #7ea9ff 54%, rgb(43 86 214 / 0.2) 90%);
     -webkit-background-clip: text;
     background-clip: text;
     will-change: transform;
@@ -1027,8 +1063,8 @@
   .wordmark > span::after {
     content: attr(data-ch);
     position: absolute;
-    left: 0;
-    top: 0;
+    left: 0.08em;
+    top: 0.14em;
     color: #fff;
     opacity: 0;
   }
@@ -1043,7 +1079,7 @@
   .footer-mark {
     position: absolute;
     left: 50%;
-    top: 0.215em;
+    top: 0.24em;
     width: 0.17em;
     height: 0.17em;
     margin: -0.085em;

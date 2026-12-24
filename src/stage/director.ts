@@ -318,6 +318,7 @@ export class Director {
   private spun = 0;
   private kick = 0;
   private throwing = 0;
+  private pull = { yaw: 0, lean: 0 };
   private lean = new Glide();
 
   private fly = 0;
@@ -549,19 +550,29 @@ export class Director {
 
   /** Spin: idle, from scrolling, and from being grabbed and thrown. */
   private turn({ dt, v, vh }: MotionState) {
+    // In the hand it goes exactly where the hand goes, spread over a few
+    // frames: pointers often report slower than the display draws.
+    const { pull } = this;
+    pull.yaw += (bus.drag / vh) * 5.2;
+    pull.lean += (bus.tip / vh) * 3.4;
+    bus.drag = bus.tip = 0;
+    const share = settle.now ? 1 : 1 - Math.exp(-dt * 24);
+    let turn = pull.yaw * share;
+    const tip = pull.lean * share;
+    pull.yaw -= turn;
+    pull.lean -= tip;
+
     this.kick = damp(this.kick, 0, 2, dt);
     if (bus.dragging) {
-      const pull = ((bus.drag / vh) * 5.2) / Math.max(dt, 0.004);
-      this.throwing = lerp(this.throwing, pull, 0.35);
-      this.lean.value = clamp(this.lean.value + (bus.tip / vh) * 3.4, -0.85, 0.85);
+      // Remember how fast it was going, for the moment it is let go.
+      this.throwing = damp(this.throwing, (turn / dt) * 1.25, 11, dt);
+      this.lean.value = clamp(this.lean.value + tip, -0.85, 0.85);
       this.lean.velocity = 0;
     } else {
-      this.throwing = damp(this.throwing, 0, 1.5, dt);
+      this.throwing = damp(this.throwing, 0, 1.4, dt);
       this.lean.to(0, 0.75, dt);
+      turn += (this.mood.spin + this.kick + clamp(v / vh, -3, 3) * 0.32 + this.throwing) * dt;
     }
-    bus.drag = bus.tip = 0;
-    const own = bus.dragging ? 0 : this.mood.spin + this.kick + clamp(v / vh, -3, 3) * 0.32;
-    const turn = (own + this.throwing) * dt;
     this.yaw += turn;
     this.spun += turn;
   }

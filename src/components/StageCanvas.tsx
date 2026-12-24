@@ -13,8 +13,8 @@ const ORBIT_WORDS = [
   ["Coming soon", "Sapphire Servers"],
 ];
 
-/** Development hook for tests: force a render scale, or skip all easing. */
-type Lab = { settle: typeof settle; scale?: number };
+/** Development hook for tests: force a render scale, skip easing, look inside. */
+type Lab = { scale?: number; settle?: typeof settle; director?: Director };
 declare global {
   interface Window {
     __lab?: Lab;
@@ -110,7 +110,6 @@ export function StageCanvas() {
     if (!canvas) return;
     const html = document.documentElement;
     const tier = pickTier();
-    if (import.meta.env.DEV) window.__lab = { ...window.__lab, settle };
 
     let stage: Stage | null = null;
     let governor: Governor | null = null;
@@ -122,6 +121,7 @@ export function StageCanvas() {
     };
     const director = new Director();
     director.attach();
+    if (import.meta.env.DEV) window.__lab = { ...window.__lab, settle, director };
 
     // The script came so late that the static page is already up: leave it.
     if (html.classList.contains("no-gl")) {
