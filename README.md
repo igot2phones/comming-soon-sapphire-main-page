@@ -4,6 +4,24 @@ Coming-soon landing page for Sapphire Servers, deployed to **Cloudflare**
 (Workers + Pages, free tier). The site has a single user-facing feature:
 a newsletter signup form.
 
+## How the page works
+
+One `<canvas>` behind the page draws everything that glows; the HTML on top
+carries the words, the form and the links.
+
+- `src/stage/director.ts` decides what happens at each scroll position.
+  Elements with `data-gem="…"` mark where the stone should be.
+- `src/stage/stage.ts` draws a frame; the look itself is in
+  `src/stage/shaders`.
+- `src/stage/quality.ts` times the visitor's GPU while the curtain is down,
+  picks a resolution it can hold, and adjusts it from there.
+- `src/lib/motion.ts` is the frame loop and the scroll physics.
+
+Visitors who prefer reduced motion get a still version of the same scene.
+Without a usable GPU or JavaScript, `public/assets/stone.webp` and
+`night.webp` (renders of that scene) take over. `public/og.jpg` is the image
+people see when the link is shared.
+
 ## Security model for the newsletter
 
 There is **no admin login** on the site, by design. Brute-forcing a login is
