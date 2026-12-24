@@ -20,7 +20,6 @@ export function Curtain() {
     const el = ref.current;
     if (!el) return;
     const html = document.documentElement;
-    const t0 = performance.now();
     let seen = false;
     try {
       seen = window.sessionStorage.getItem(SEEN) === "1";
@@ -35,8 +34,13 @@ export function Curtain() {
 
     let raf = 0;
     let gone = 0;
-    const wait = () => {
-      const waited = performance.now() - t0;
+    let last = 0;
+    let waited = 0;
+    const wait = (now: number) => {
+      // Only count time on screen: opened in a background tab, the show
+      // starts when someone comes to look.
+      if (last) waited += Math.min(now - last, 100);
+      last = now;
       const set = html.classList.contains("is-set");
       const least = bus.brisk ? 0 : 420;
       if ((set && fonts && waited > least) || waited > 6000) {

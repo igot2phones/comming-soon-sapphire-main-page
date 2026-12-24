@@ -216,6 +216,8 @@ const WATCH = {
   signal: "#newsletter",
   panels: "#signup",
   stage: "[data-stage]",
+  pillarsPin: ".pillars-pin",
+  orbitPin: ".orbit-pin",
   gemHero: '[data-gem="hero"]',
   gemAbout: '[data-gem="about"]',
   gemPillars: '[data-gem="pillars"]',
@@ -309,6 +311,8 @@ export class Director {
   };
   private mood = structuredClone(MOODS.hero) as Mood;
   private swarm = new Swarm();
+  /** The pillar on show, or the last one that was. */
+  private pillar = PILLARS[0];
   /** Seconds since the stone was lit; -1 while the curtain is down. */
   private lit = -1;
   private flash = 0;
@@ -392,14 +396,18 @@ export class Director {
     this.cardBoxes = this.cards.map(read);
   }
 
-  /** A mark on the page → where the stone should be, in px. */
-  private mark(name: Watched, home?: number): Pose {
+  /**
+   * A mark on the page → where the stone should be, in px. With `home` it
+   * waits there for the page to bring the mark up; with `frame` (whatever
+   * the mark is pinned in) it stays put once that starts to leave, so the
+   * stone is the one thing that never scrolls away between two stops.
+   */
+  private mark(name: Watched, home = Infinity, frame?: Watched): Pose {
     const b = this.box[name];
-    const y = b.top + b.h / 2;
+    const left = frame ? Math.min(0, this.box[frame].top) : 0;
     return {
       x: b.left + b.w / 2,
-      // Wait at `home` for the page to come up, then ride along with it.
-      y: home === undefined ? y : Math.min(y, home * this.view.vh),
+      y: Math.min(b.top + b.h / 2 - left, home * this.view.vh),
       r: Math.min(b.w, b.h) / 2,
     };
   }
@@ -439,6 +447,7 @@ export class Director {
     ];
 
     const trip = this.whereAreWe(m);
+    this.pillar = PILLARS[bus.pillar] ?? this.pillar;
     this.ceremonies(m, trip);
     this.setMood(trip, dt);
     this.turn(m);
@@ -531,7 +540,7 @@ export class Director {
             : t.orbit > 0.5
               ? "orbit"
               : t.pillars > 0.5
-                ? (PILLARS[bus.pillar]?.mood ?? "power")
+                ? this.pillar.mood
                 : t.inHero
                   ? "hero"
                   : "about";
@@ -662,10 +671,10 @@ export class Director {
         r: lerp(pose.r, to.r, e) * (1 + arc * swell),
       };
     };
-    hop(this.mark("gemAbout", 0.5), t.about);
-    hop(this.mark("gemPillars", 0.5), t.pillars, 0.03);
-    hop(this.mark("gemOrbit", 0.5), t.orbit, 0.02);
-    hop(this.mark("gemSignal", 0.36), t.signal, 0.03);
+    hop(this.mark("gemAbout", 0.5, "stage"), t.about);
+    hop(this.mark("gemPillars", 0.5, "pillarsPin"), t.pillars, 0.03);
+    hop(this.mark("gemOrbit", 0.5, "orbitPin"), t.orbit, 0.02);
+    hop(this.mark("gemSignal", 0.36, "signal"), t.signal, 0.03);
     // Down behind the words and the glass: draw back a little on the way.
     hop(this.mark("gemGlass"), t.glass, 0, -0.42);
     if (t.footer > 0) {
@@ -696,7 +705,7 @@ export class Director {
           : t.orbit > 0.42 || t.signal > 0
             ? "brilliant"
             : t.pillars > 0.5
-              ? (PILLARS[bus.pillar]?.cut ?? "obelisk")
+              ? this.pillar.cut
               : "brilliant";
       if (settle.now) cut.blend(cuts[target], cuts[target], 1);
       else cut.cutTo(cuts[target], 1.25, 0.8);
@@ -723,7 +732,7 @@ export class Director {
           : t.orbit > 0.45
             ? "drift"
             : t.pillars > 0.5
-              ? (PILLARS[bus.pillar]?.dust ?? "helix")
+              ? this.pillar.dust
               : "drift",
     );
     swarm.update(m.dt, 1.7);

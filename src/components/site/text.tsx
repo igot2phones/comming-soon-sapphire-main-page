@@ -28,7 +28,9 @@ export function Rise({ text, accent = [] }: { text: string; accent?: string[] })
 
 /**
  * A paragraph that lights up word by word as it is read up the screen:
- * unlit when its top is `from` down the viewport, fully lit at `to`.
+ * unlit when its top is `from` down the viewport, fully lit at `to`. In a
+ * section that pins (`data-track`) the paragraph itself stands still, so
+ * there it follows how far the section has been scrolled instead.
  */
 export function Lit({
   text,
@@ -46,14 +48,17 @@ export function Lit({
   const [words] = useState(() => text.split(" "));
   const ref = useRef<HTMLParagraphElement>(null);
   const spans = useRef<(HTMLSpanElement | null)[]>([]);
-  const state = useRef({ top: 1e5, p: 0, shown: [] as number[] });
+  const state = useRef({ top: 1e5, track: { top: 1e5, h: 0 }, p: 0, shown: [] as number[] });
 
   useFrame(
     (m) => {
       const s = state.current;
       // Whatever is on the last screen has to be lit by the time it ends.
       const left = (m.max - m.y) / m.vh;
-      const goal = Math.max(ramp(from, to, s.top / m.vh), ramp(0.24, 0.03, left));
+      const pinned = s.track.h / m.vh - 1;
+      const read =
+        pinned > 0.4 ? ramp(0.3, pinned * -0.7, s.track.top / m.vh) : ramp(from, to, s.top / m.vh);
+      const goal = Math.max(read, ramp(0.24, 0.03, left));
       const p = m.reduced ? 1 : damp(s.p, goal, 10, m.dt);
       if (Math.abs(p - s.p) < 0.0004 && s.shown.length) return;
       s.p = p;
@@ -67,7 +72,11 @@ export function Lit({
       });
     },
     () => {
-      state.current.top = ref.current?.getBoundingClientRect().top ?? 1e5;
+      const el = ref.current;
+      if (!el) return;
+      state.current.top = el.getBoundingClientRect().top;
+      const track = el.closest("[data-track]")?.getBoundingClientRect();
+      if (track) state.current.track = { top: track.top, h: track.height };
     },
   );
 

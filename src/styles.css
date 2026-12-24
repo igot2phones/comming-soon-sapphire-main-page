@@ -182,6 +182,10 @@
     background: linear-gradient(90deg, transparent, var(--ice), transparent);
     animation: sweep 1.3s var(--glide) infinite;
   }
+  /* The app is here and will lift it when everything is ready. */
+  .is-on .curtain {
+    animation: none;
+  }
   .curtain.is-up {
     opacity: 0;
     transition: opacity 0.8s ease;
@@ -267,6 +271,9 @@
     opacity: 0;
     transform: translate3d(0, 1.2rem, 0);
     animation: settle-in 0.8s 7.2s both;
+  }
+  .is-on [data-enter] {
+    animation: none;
   }
   .is-ready [data-enter] {
     animation: settle-in 1.3s var(--ease) calc(1.55s + var(--d, 0s)) both;
@@ -1085,6 +1092,45 @@
     margin: -0.085em;
   }
 
+  /* ------------------------------------------------------ 404 and errors */
+  .lost {
+    display: grid;
+    min-height: 100svh;
+    place-items: center;
+    padding: 2rem var(--gutter);
+    text-align: center;
+    background: url("/assets/night.webp") center / cover;
+  }
+  .lost-code {
+    font-size: clamp(7rem, 22vw, 15rem);
+    line-height: 0.8;
+    color: transparent;
+    background: linear-gradient(180deg, #e6f0ff 20%, #7ea9ff 60%, rgb(43 86 214 / 0.35));
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+  .lost-title {
+    margin-top: 1.6rem;
+    font-size: 1.5rem;
+  }
+  .lost-title.display {
+    font-size: clamp(2.6rem, 7vw, 4.4rem);
+  }
+  .lost-text {
+    max-width: 26rem;
+    margin: 0.8rem auto 0;
+    line-height: 1.6;
+    font-weight: 300;
+    color: #c6d3ea;
+  }
+  .lost-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.7rem;
+    margin-top: 2rem;
+  }
+
   /* ----------------------------------- stand-ins without a live stage */
   .still-gem,
   .still-shots {
@@ -1174,8 +1220,9 @@
   .is-live .pillar-word {
     display: inline-block;
     overflow: clip;
-    padding: 0.14em 0.16em 0.3em 0.08em;
-    margin: -0.14em -0.16em -0.3em -0.08em;
+    /* None of the three words has a descender, so cut close to the baseline. */
+    padding: 0.14em 0.16em 0.03em 0.08em;
+    margin: -0.14em -0.16em -0.03em -0.08em;
     white-space: nowrap;
   }
   .is-live .pillar-word > span {

@@ -12,18 +12,13 @@ import appCss from "../styles.css?url";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
+    <div className="lost">
+      <div>
+        <h1 className="display lost-code">404</h1>
+        <h2 className="lost-title">Page not found</h2>
+        <p className="lost-text">The page you're looking for doesn't exist or has been moved.</p>
+        <div className="lost-actions">
+          <Link to="/" className="btn btn-ice">
             Go home
           </Link>
         </div>
@@ -37,28 +32,24 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+    <div className="lost">
+      <div>
+        <h1 className="display lost-title">This page didn't load</h1>
+        <p className="lost-text">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="lost-actions">
           <button
+            type="button"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="btn btn-ice"
           >
             Try again
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
+          <a href="/" className="btn btn-glass">
             Go home
           </a>
         </div>
@@ -107,11 +98,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
  * Runs before first paint: pick the layout for this visitor so nothing jumps
  * later. The page is served as `no-gl`, the static version; with scripting it
  * becomes the live one (or `is-still` for reduced motion). If the app hasn't
- * taken over after a while, go back and stay there.
+ * even mounted after a while, go back and stay there.
  */
 const EARLY = `(function(){var c=document.documentElement.classList;
 c.remove("no-gl");c.add(matchMedia("(prefers-reduced-motion: reduce)").matches?"is-still":"is-live");
-setTimeout(function(){if(!c.contains("is-set")){c.remove("is-live","is-still");c.add("no-gl")}},9000)})()`;
+setTimeout(function(){if(!c.contains("is-on")){c.remove("is-live","is-still");c.add("no-gl")}},9000)})()`;
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (

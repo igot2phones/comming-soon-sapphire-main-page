@@ -9,7 +9,7 @@ export function About() {
   const ref = useReveal<HTMLElement>();
 
   return (
-    <section id="about" ref={ref} className="about">
+    <section id="about" ref={ref} className="about" data-track>
       <div data-stage className="about-stage" aria-hidden>
         <div className="still-shots">
           {[2, 1, 3, 4].map((n) => (

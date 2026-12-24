@@ -100,7 +100,8 @@ const memory = {
  *   is-still  reduced motion: the stone is there, but nothing moves by itself
  *   no-gl     no usable GPU: a static illustration takes over
  *
- * plus `is-set` once the stage is drawing (or has given up).
+ * plus `is-on` once the app has mounted, and `is-set` once the stage is
+ * drawing (or has given up).
  */
 export function StageCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -124,6 +125,7 @@ export function StageCanvas() {
     if (import.meta.env.DEV) window.__lab = { ...window.__lab, settle, director };
 
     // The script came so late that the static page is already up: leave it.
+    html.classList.add("is-on");
     if (html.classList.contains("no-gl")) {
       html.classList.add("is-set");
       return;
@@ -245,9 +247,12 @@ export function StageCanvas() {
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
 
+    // The GPU can be taken away (driver update, too many tabs). Until it is
+    // back, the page's own headline and panels show instead.
     const onLost = (e: Event) => {
       e.preventDefault();
       stage = null;
+      html.classList.remove("is-set");
     };
     canvas.addEventListener("webglcontextlost", onLost);
     canvas.addEventListener("webglcontextrestored", boot);
