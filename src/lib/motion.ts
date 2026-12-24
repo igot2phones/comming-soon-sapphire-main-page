@@ -226,8 +226,9 @@ function tick(now: number) {
   motion.y = y;
 
   const k = 1 - Math.exp(-dt * 7);
-  motion.sx += ((motion.px / motion.vw) * 2 - 1 - motion.sx) * k;
-  motion.sy += (1 - (motion.py / motion.vh) * 2 - motion.sy) * k;
+  // (Clamped: after the window shrinks, the last known spot can be outside.)
+  motion.sx += (clamp((motion.px / motion.vw) * 2 - 1, -1, 1) - motion.sx) * k;
+  motion.sy += (clamp(1 - (motion.py / motion.vh) * 2, -1, 1) - motion.sy) * k;
   motion.active *= Math.exp(-dt * 0.55);
 
   for (const fn of measurers) fn(motion);
@@ -250,6 +251,9 @@ function start() {
     // bar sliding away never rescales the scene.
     motion.vh = document.getElementById("stage")?.clientHeight || window.innerHeight || 1;
     motion.max = Math.max(0, root.scrollHeight - window.innerHeight);
+    if (pointerSeen) return;
+    motion.px = motion.vw / 2;
+    motion.py = motion.vh / 2;
   };
   const pointer = (e: PointerEvent) => {
     if (!pointerSeen) {
@@ -282,8 +286,6 @@ function start() {
   };
   media();
   size();
-  motion.px = motion.vw / 2;
-  motion.py = motion.vh / 2;
   motion.y = window.scrollY || 0;
 
   reduce.addEventListener("change", media);

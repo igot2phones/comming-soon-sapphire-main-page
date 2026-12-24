@@ -116,6 +116,10 @@
     text-rendering: optimizeLegibility;
     overflow-x: clip;
   }
+  p {
+    /* No lonely last words. */
+    text-wrap: pretty;
+  }
   ::selection {
     background: rgb(70 125 255 / 0.55);
     color: #fff;
@@ -234,6 +238,13 @@
     rotate: 45deg;
     background: var(--ice);
     box-shadow: 0 0 12px 1px rgb(110 165 255 / 0.9);
+  }
+
+  .hero-copy,
+  .pillar-desc,
+  .signal-lede,
+  .lost-text {
+    text-wrap: balance;
   }
 
   /* Words rise out of their own baseline. The box is padded well past the
